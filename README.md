@@ -76,7 +76,7 @@ Las reglas bloqueantes generan un rechazo; las de advertencia generan una marca 
 - Solicitud de horas extra con fecha, cantidad de horas y motivo.
 - Validación por campo: máximo 12 horas por solicitud y motivo de al menos 10 caracteres.
 - Listado de solicitudes propias para el operario.
-- Aprobación o rechazo por parte de capataz/administración.
+- Aprobación o rechazo por parte del capataz; administración solo consulta el resumen.
 - Resumen de solicitudes por estado.
 
 ### Historial y calendario
