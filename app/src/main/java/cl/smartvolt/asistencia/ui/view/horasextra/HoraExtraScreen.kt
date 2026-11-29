@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,15 +48,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,6 +78,9 @@ import cl.smartvolt.asistencia.viewmodel.HoraExtraViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
+
+private const val UN_DIA_MS = 86_400_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,15 +91,30 @@ fun HoraExtraScreen(
     val ui by vm.ui.collectAsState()
     var horas by rememberSaveable { mutableStateOf("") }
     var motivo by rememberSaveable { mutableStateOf("") }
-    var diasAtras by rememberSaveable { mutableFloatStateOf(0f) }
+    val hoyMs = remember { System.currentTimeMillis() }
+    var fechaSeleccionada by rememberSaveable { mutableLongStateOf(hoyMs) }
+    var mostrarDatePicker by rememberSaveable { mutableStateOf(false) }
     var tocadoHoras by rememberSaveable { mutableStateOf(false) }
     var tocadoMotivo by rememberSaveable { mutableStateOf(false) }
 
-    val fechaSeleccionada = remember(diasAtras) {
-        System.currentTimeMillis() - (diasAtras * 86_400_000L).toLong()
-    }
     val fechaTxt = remember(fechaSeleccionada) {
         SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(fechaSeleccionada))
+    }
+
+    val hoyInicioDiaMs = remember {
+        java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    val diasDiferencia = ((fechaSeleccionada - hoyInicioDiaMs) / UN_DIA_MS).toInt()
+    val etiquetaFecha = when (diasDiferencia) {
+        0 -> "Hoy"
+        1 -> "Mañana"
+        else -> "En $diasDiferencia días"
     }
 
     // Reglas del caso de uso original intactas
@@ -140,7 +164,7 @@ fun HoraExtraScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // --- TARJETA ENCABEZADO (Estilo de tu HoraExtraView) ---
+            // --- TARJETA ENCABEZADO ---
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -250,10 +274,18 @@ fun HoraExtraScreen(
                         },
                         isError = mostrarMotivoError,
                         supportingText = {
-                            if (mostrarMotivoError) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
                                 Text(
-                                    text = motivoError.orEmpty(),
-                                    color = MaterialTheme.colorScheme.error,
+                                    text = if (mostrarMotivoError) motivoError.orEmpty() else "Mínimo ${SolicitarHoraExtraUseCase.MIN_MOTIVO} caracteres",
+                                    color = if (mostrarMotivoError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = "${motivoLimpio.length}/200",
+                                    color = MaterialTheme.colorScheme.secondary,
                                     fontSize = 12.sp
                                 )
                             }
@@ -265,32 +297,44 @@ fun HoraExtraScreen(
                         minLines = 2
                     )
 
-                    // Selector de fecha estilizado
+                    // Selector de fecha con botones rápidos y calendario nativo
                     Surface(
                         color = MaterialTheme.colorScheme.background,
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { mostrarDatePicker = true },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Default.Event,
-                                        contentDescription = null,
+                                        contentDescription = "Elegir fecha",
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Fecha: $fechaTxt",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text(
+                                            text = "Fecha solicitada",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                        Text(
+                                            text = fechaTxt,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
                                 }
 
                                 Surface(
@@ -298,23 +342,35 @@ fun HoraExtraScreen(
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
-                                        text = if (diasAtras == 0f) "Hoy" else "Hace ${diasAtras.toInt()} día(s)",
+                                        text = etiquetaFecha,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Slider(
-                                value = diasAtras,
-                                onValueChange = { diasAtras = it },
-                                valueRange = 0f..30f,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterChip(
+                                    selected = diasDiferencia == 0,
+                                    onClick = { fechaSeleccionada = hoyMs },
+                                    label = { Text("Hoy") }
+                                )
+                                FilterChip(
+                                    selected = diasDiferencia == 1,
+                                    onClick = { fechaSeleccionada = hoyMs + UN_DIA_MS },
+                                    label = { Text("Mañana") }
+                                )
+                                FilterChip(
+                                    selected = diasDiferencia > 1,
+                                    onClick = { mostrarDatePicker = true },
+                                    label = { Text("Elegir día") }
+                                )
+                            }
                         }
                     }
                 }
@@ -427,6 +483,42 @@ fun HoraExtraScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (mostrarDatePicker) {
+        val maximoMs = hoyInicioDiaMs + (30 * UN_DIA_MS)
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = fechaSeleccionada,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    return utcTimeMillis in hoyInicioDiaMs..maximoMs
+                }
+            }
+        )
+
+        DatePickerDialog(
+            onDismissRequest = { mostrarDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { utcMillis ->
+                            val offset = TimeZone.getDefault().getOffset(utcMillis)
+                            fechaSeleccionada = utcMillis - offset
+                        }
+                        mostrarDatePicker = false
+                    }
+                ) {
+                    Text("Confirmar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDatePicker = false }) {
+                    Text("Cancelar")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 }
