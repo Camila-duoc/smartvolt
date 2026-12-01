@@ -105,6 +105,8 @@ import cl.smartvolt.asistencia.ui.theme.Ok
 import cl.smartvolt.asistencia.ui.theme.Warn
 import cl.smartvolt.asistencia.ui.view.profile.ProfileView
 import cl.smartvolt.asistencia.viewmodel.CheckInViewModel
+import cl.smartvolt.asistencia.viewmodel.ClimaUi
+import cl.smartvolt.asistencia.viewmodel.ClimaViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -127,6 +129,10 @@ fun CheckInScreen(vm: CheckInViewModel = hiltViewModel()) {
     val ctx = LocalContext.current
     val ui by vm.ui.collectAsState()
     val pendientes by vm.pendientes.collectAsState()
+    // Vista previa del clima de la faena (API externa pública vía Retrofit).
+    val climaVm: ClimaViewModel = hiltViewModel()
+    val climaUi by climaVm.ui.collectAsState()
+    LaunchedEffect(Unit) { climaVm.cargar() }
     var sinPermisos by remember { mutableStateOf(faltanPermisos(ctx)) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -221,6 +227,8 @@ fun CheckInScreen(vm: CheckInViewModel = hiltViewModel()) {
                     veredicto = ui.veredicto,
                     pendientes = pendientes,
                     sinPermisos = sinPermisos,
+                    clima = climaUi,
+                    onReintentarClima = { climaVm.cargar() },
                     onSolicitarPermisos = { launcher.launch(permisosCriticos()) },
                     onMarcarEntrada = { vm.marcar(TipoMarca.IN) },
                     onMarcarSalida = { vm.marcar(TipoMarca.OUT) },
@@ -276,6 +284,8 @@ private fun CheckInHomeContent(
     veredicto: Veredicto?,
     pendientes: Int,
     sinPermisos: Boolean,
+    clima: ClimaUi,
+    onReintentarClima: () -> Unit,
     onSolicitarPermisos: () -> Unit,
     onMarcarEntrada: () -> Unit,
     onMarcarSalida: () -> Unit,
@@ -351,6 +361,10 @@ private fun CheckInHomeContent(
             }
         }
 
+        // Clima de la faena (API externa pública Open-Meteo, vía Retrofit).
+        item {
+            ClimaFaenaCard(ui = clima, onReintentar = onReintentarClima)
+        }
         // Alerta de permisos críticos (si faltan GPS/Bluetooth)
         if (sinPermisos) {
             item {

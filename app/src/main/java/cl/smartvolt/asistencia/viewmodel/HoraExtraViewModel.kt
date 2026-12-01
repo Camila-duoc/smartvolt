@@ -47,7 +47,9 @@ class HoraExtraViewModel @Inject constructor(
         }
         try {
             val lista = when (usuario.rol) {
-                Rol.ADMIN -> repo.todasLasHorasExtra()
+                // Administración y supervisión ven todas las faenas: las horas
+                // extra se aprueban a nivel de contrato, no de un solo frente.
+                Rol.ADMIN, Rol.SUPERVISOR -> repo.todasLasHorasExtra()
                 Rol.CAPATAZ -> {
                     val ids = repo.usuariosDeFaena(usuario.faenaId).map { it.id }
                     repo.horasExtraDeUsuarios(ids)

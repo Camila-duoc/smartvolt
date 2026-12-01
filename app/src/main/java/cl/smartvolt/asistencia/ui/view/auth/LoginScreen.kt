@@ -63,6 +63,7 @@ import cl.smartvolt.asistencia.viewmodel.LoginViewModel
 fun LoginScreen(
     onLogin: (Rol) -> Unit,
     onNavigateToRegister: () -> Unit = {},
+    onNavigateToRecover: () -> Unit = {},
     vm: LoginViewModel = hiltViewModel()
 ) {
     var id by rememberSaveable { mutableStateOf("OP-0001") }
@@ -136,7 +137,7 @@ fun LoginScreen(
                     vm.limpiarError()
                 },
                 label = { Text("Código de usuario") },
-                placeholder = { Text("OP-0001, CAP-0001 o ADM-0001") },
+                placeholder = { Text("OP-0001, CAP-0001, SUP-0001 o ADM-0001") },
                 leadingIcon = {
                     Icon(Icons.Default.Badge, contentDescription = null)
                 },
@@ -264,6 +265,21 @@ fun LoginScreen(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Recuperación de acceso: permite fijar un PIN nuevo con el código
+            // de usuario (ver RecuperarScreen / RecuperarViewModel).
+            TextButton(
+                onClick = { onNavigateToRecover() }
+            ) {
+                Text(
+                    text = "¿Olvidaste tu PIN?",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
 
             // Enlace listo para conectar la pantalla de Registro cuando la migres
             TextButton (

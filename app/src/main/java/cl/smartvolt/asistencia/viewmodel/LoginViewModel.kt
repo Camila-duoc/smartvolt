@@ -2,6 +2,7 @@ package cl.smartvolt.asistencia.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cl.smartvolt.asistencia.data.local.PinStore
 import cl.smartvolt.asistencia.data.repository.AttendanceRepository
 import cl.smartvolt.asistencia.domain.usecase.ValidarLoginUseCase
 import cl.smartvolt.asistencia.modelo.Rol
@@ -36,7 +37,13 @@ class LoginViewModel @Inject constructor(
     private val repo: AttendanceRepository,
     private val session: SessionState,
     private val validarLogin: ValidarLoginUseCase,
+    private val pinStore: PinStore,
 ) : ViewModel() {
+
+    companion object {
+        /** PIN de demostración mientras el usuario no recupera/renueva el suyo. */
+        const val PIN_DEMO = "1234"
+    }
     private val _ui = MutableStateFlow(LoginUi())
     val ui: StateFlow<LoginUi> = _ui
 
@@ -54,7 +61,14 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    /** DEMO: PIN fijo "1234". En una versión real, autenticar contra el backend (RF-04, RF-60). */
+    /**
+     * Valida credenciales y abre la sesión.
+     *
+     * El PIN esperado se lee de [PinStore] (almacenamiento local del
+     * dispositivo): si el usuario todavía no lo cambió, se usa [PIN_DEMO].
+     * Así el cambio de PIN hecho en "Recuperar acceso" tiene efecto real en el
+     * login sin necesidad de backend de autenticación en esta demo.
+     */
     fun ingresar(id: String, pin: String, onOk: (Rol) -> Unit) = viewModelScope.launch {
         val errores = validarLogin.validar(id, pin)
         if (!errores.valido) {
@@ -63,7 +77,8 @@ class LoginViewModel @Inject constructor(
         }
 
         val u = repo.usuario(id.trim().uppercase())
-        if (u == null || pin != "1234") {
+        val esperado = u?.let { pinStore.pinDe(it.id) } ?: PIN_DEMO
+        if (u == null || pin != esperado) {
             _ui.value = _ui.value.copy(errorGeneral = "Código o PIN incorrecto")
             return@launch
         }

@@ -95,6 +95,7 @@ fun CalendarioScreen(
     val titulo = when (ui.rol) {
         Rol.OPERARIO -> "Mi historial"
         Rol.CAPATAZ -> "Historial de la faena"
+        Rol.SUPERVISOR -> "Historial consolidado"
         Rol.ADMIN -> "Historial general"
         null -> "Historial"
     }

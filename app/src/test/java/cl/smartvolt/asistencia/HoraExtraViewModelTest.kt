@@ -133,6 +133,19 @@ class HoraExtraViewModelTest {
     }
 
     @Test
+    fun supervisor_ve_todas_las_solicitudes_sin_ser_admin() = runTest {
+        // El supervisor aprueba horas extra a nivel de contrato: necesita ver
+        // las de todas las faenas, pero no tiene acceso al panel de administración.
+        session.usuario.value = UsuarioEntity("SUP-0001", Rol.SUPERVISOR, "F01", null, null)
+        viewModel.cargarSolicitudes()
+        advanceUntilIdle()
+        val ui = viewModel.ui.value
+        assertTrue(ui.esSupervisor)
+        assertEquals(3, ui.solicitudes.size)
+        assertNull(ui.error)
+    }
+
+    @Test
     fun sin_sesion_reporta_error() = runTest {
         viewModel.cargarSolicitudes()
         advanceUntilIdle()

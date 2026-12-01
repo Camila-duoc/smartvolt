@@ -12,10 +12,15 @@ import cl.smartvolt.asistencia.sensors.SystemStateProvider
 import java.util.UUID
 import javax.inject.Inject
 
-/** Reloj de referencia. TODO(MVP+): anclar a la hora del servidor en cada sync y persistir el ancla. */
-class TrustedClock @Inject constructor() {
-    fun nowUtcMs(): Long = System.currentTimeMillis()
-    fun elapsedMs(): Long = SystemClock.elapsedRealtime()
+/**
+ * Reloj de referencia. TODO(MVP+): anclar a la hora del servidor en cada sync y persistir el ancla.
+ *
+ * Es `open` a propósito: los tests unitarios lo heredan con un reloj fijo para que la
+ * marca generada sea reproducible (si no, cada corrida produciría otro timestamp y otro hash).
+ */
+open class TrustedClock @Inject constructor() {
+    open fun nowUtcMs(): Long = System.currentTimeMillis()
+    open fun elapsedMs(): Long = SystemClock.elapsedRealtime()
 }
 
 class RegistrarMarcaUseCase @Inject constructor(

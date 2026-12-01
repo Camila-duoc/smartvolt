@@ -59,7 +59,10 @@ class CalendarioViewModel @Inject constructor(
             val base = when (usuario.rol) {
                 Rol.OPERARIO -> repo.historial(usuario.id).first()
                 Rol.CAPATAZ -> repo.marcasDeFaena(usuario.faenaId).first()
-                Rol.ADMIN -> repo.todasLasMarcas().first()
+                // El supervisor ve el consolidado de todas las faenas, igual que
+                // administración, porque necesita detectar ausencias repetidas
+                // entre turnos y frentes.
+                Rol.SUPERVISOR, Rol.ADMIN -> repo.todasLasMarcas().first()
             }
             val lista = base.filter { it.timestampUtc in desde..hasta }
 
