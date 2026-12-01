@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.MoreTime
 import cl.smartvolt.asistencia.modelo.EstadoHoraExtra
 import cl.smartvolt.asistencia.modelo.HoraExtraEntity
 import cl.smartvolt.asistencia.ui.compoments.ResumenCard
@@ -75,14 +76,68 @@ fun ResumenHorasExtraContent(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ResumenCard("Solicitadas", "${horasSolicitadas.size}", "${totalHorasSolicitadas} h", MaterialTheme.colorScheme.primary)
-                ResumenCard("Pendientes", "${pendientes.size}", "${pendientes.sumOf { it.horas }} h", Warn)
-                ResumenCard("Aprobadas", "${aprobadas.size}", "${totalHorasAprobadas} h", Ok)
-                ResumenCard("Rechazadas", "${rechazadas.size}", "${rechazadas.sumOf { it.horas }} h", Bad)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ResumenCard("Solicitadas", "${horasSolicitadas.size}", "${totalHorasSolicitadas} h", MaterialTheme.colorScheme.primary)
+                    ResumenCard("Pendientes", "${pendientes.size}", "${pendientes.sumOf { it.horas }} h", Warn)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ResumenCard("Aprobadas", "${aprobadas.size}", "${totalHorasAprobadas} h", Ok)
+                    ResumenCard("Rechazadas", "${rechazadas.size}", "${rechazadas.sumOf { it.horas }} h", Bad)
+                }
+            }
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Últimas solicitudes",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+
+        if (horasSolicitadas.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreTime,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Text(
+                            text = "No tienes solicitudes registradas",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Toca el botón \"+ Solicitar\" abajo para pedir horas extra.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
 

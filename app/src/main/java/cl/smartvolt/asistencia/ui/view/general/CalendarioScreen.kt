@@ -195,7 +195,10 @@ fun CalendarioScreen(
                             mes = mes,
                             onMesAnterior = { mes = mes.minusMonths(1) },
                             onMesSiguiente = { mes = mes.plusMonths(1) },
-                            onHoy = { mes = YearMonth.now() },
+                            onHoy = {
+                                mes = YearMonth.now()
+                                diaSeleccionado = null
+                            },
                         )
 
                         if (ui.cargando) {
@@ -212,7 +215,9 @@ fun CalendarioScreen(
                                 mes = mes,
                                 marcasPorDia = ui.marcasPorDia,
                                 diaSeleccionado = dia,
-                                onDiaClick = { diaSeleccionado = it },
+                                onDiaClick = { fechaTocada ->
+                                    diaSeleccionado = if (diaSeleccionado == fechaTocada) null else fechaTocada
+                                },
                             )
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
@@ -404,6 +409,8 @@ private fun CalendarioMensual(
     diaSeleccionado: LocalDate?,
     onDiaClick: (LocalDate) -> Unit,
 ) {
+    val hoy = remember { LocalDate.now() }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth()) {
             DIAS_SEMANA.forEach { nombre ->
@@ -431,6 +438,7 @@ private fun CalendarioMensual(
                         val estado = CalendarioUtils.estadoDelDia(marcas)
                         val color = colorDeEstado(estado)
                         val seleccionado = fecha == diaSeleccionado
+                        val esHoy = fecha == hoy
 
                         Box(
                             modifier = Modifier
@@ -445,13 +453,12 @@ private fun CalendarioMensual(
                                     }
                                 )
                                 .border(
-                                    width = if (seleccionado) 2.dp else 1.dp,
-                                    color = if (seleccionado) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else if (marcas.isEmpty()) {
-                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                    } else {
-                                        color.copy(alpha = 0.5f)
+                                    width = if (seleccionado || esHoy) 2.dp else 1.dp,
+                                    color = when {
+                                        seleccionado -> MaterialTheme.colorScheme.primary
+                                        esHoy -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                        marcas.isEmpty() -> MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                        else -> color.copy(alpha = 0.5f)
                                     },
                                     shape = RoundedCornerShape(10.dp),
                                 )
@@ -462,8 +469,8 @@ private fun CalendarioMensual(
                                 Text(
                                     text = fecha.dayOfMonth.toString(),
                                     fontSize = 13.sp,
-                                    fontWeight = if (seleccionado || marcas.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    fontWeight = if (seleccionado || esHoy || marcas.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (esHoy && !seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                                 if (marcas.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(2.dp))
@@ -521,6 +528,11 @@ private fun MarcaCard(m: MarcaEntity) {
         EstadoMarca.RECHAZADA -> Bad
     }
     val horaTxt = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.timestampUtc))
+    val tipoTxt = if (m.tipo.name == "IN") "Entrada" else "Salida"
+    val motivoAmigable = m.motivo.replace(
+        "Ubicación simulada detectada (mock location)",
+        "GPS alterado o ubicación falsa detectada"
+    )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -555,7 +567,7 @@ private fun MarcaCard(m: MarcaEntity) {
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "${m.usuarioId} · ${m.tipo}",
+                            text = "${m.usuarioId} · $tipoTxt",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -591,10 +603,10 @@ private fun MarcaCard(m: MarcaEntity) {
                 }
             }
 
-            if (m.motivo.isNotBlank()) {
+            if (motivoAmigable.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = m.motivo,
+                    text = motivoAmigable,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -612,15 +624,17 @@ private fun colorDeEstado(estado: EstadoDia): Color = when (estado) {
 }
 
 private fun formatearMes(mes: YearMonth): String {
-    val texto = mes.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+    val localeCl = Locale("es", "CL")
+    val texto = mes.format(DateTimeFormatter.ofPattern("MMMM yyyy", localeCl))
     return texto.replaceFirstChar {
-        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+        if (it.isLowerCase()) it.titlecase(localeCl) else it.toString()
     }
 }
 
 private fun formatearFecha(fecha: LocalDate): String {
-    val texto = fecha.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.getDefault()))
+    val localeCl = Locale("es", "CL")
+    val texto = fecha.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", localeCl))
     return texto.replaceFirstChar {
-        if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+        if (it.isLowerCase()) it.titlecase(localeCl) else it.toString()
     }
 }

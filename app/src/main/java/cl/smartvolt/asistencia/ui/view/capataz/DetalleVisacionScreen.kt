@@ -19,14 +19,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,6 +40,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,6 +63,7 @@ import cl.smartvolt.asistencia.ui.theme.Bad
 import cl.smartvolt.asistencia.ui.theme.Ok
 import cl.smartvolt.asistencia.ui.theme.Warn
 import cl.smartvolt.asistencia.viewmodel.DetalleVisacionViewModel
+import cl.smartvolt.asistencia.viewmodel.ForemanViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,6 +74,7 @@ fun DetalleVisacionScreen(
     marcaId: String,
     onNavUp: () -> Unit,
     vm: DetalleVisacionViewModel = hiltViewModel(),
+    foremanVm: ForemanViewModel = hiltViewModel(),
 ) {
     val ui by vm.ui.collectAsState()
     LaunchedEffect(marcaId) { vm.cargarDetalle(marcaId) }
@@ -128,6 +136,11 @@ fun DetalleVisacionScreen(
                 EstadoMarca.SOSPECHOSA -> Warn
                 EstadoMarca.RECHAZADA -> Bad
             }
+            val motivoAmigable = marca.motivo.replace(
+                "Ubicación simulada detectada (mock location)",
+                "GPS alterado o ubicación falsa detectada"
+            )
+            val requiereVisacion = marca.estado == EstadoMarca.SOSPECHOSA && ui.visada == null
 
             Column(
                 modifier = Modifier
@@ -199,7 +212,7 @@ fun DetalleVisacionScreen(
                             }
                         }
 
-                        if (marca.motivo.isNotBlank()) {
+                        if (motivoAmigable.isNotBlank()) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 12.dp),
                                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
@@ -211,7 +224,7 @@ fun DetalleVisacionScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = marca.motivo,
+                                text = motivoAmigable,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -236,6 +249,17 @@ fun DetalleVisacionScreen(
                         )
                         Spacer(modifier = Modifier.height(14.dp))
 
+                        val fechaMarcaTxt = SimpleDateFormat("dd/MM/yyyy · HH:mm:ss", Locale.getDefault())
+                            .format(Date(marca.timestampUtc))
+                        FilaDetalleVisacion(
+                            icon = Icons.Default.AccessTime,
+                            titulo = "Fecha y hora de marca",
+                            valor = fechaMarcaTxt
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                        )
                         FilaDetalleVisacion(
                             icon = Icons.Default.Business,
                             titulo = "Faena asignada",
@@ -248,14 +272,14 @@ fun DetalleVisacionScreen(
                         FilaDetalleVisacion(
                             icon = Icons.Default.Schedule,
                             titulo = "Tipo de marcación",
-                            valor = marca.tipo.name
+                            valor = if (marca.tipo.name == "IN") "Entrada (IN)" else "Salida (OUT)"
                         )
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 12.dp),
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                         )
                         val ubicacionTxt = if (marca.lat != null && marca.lon != null) {
-                            "${marca.lat}, ${marca.lon}"
+                            String.format(Locale.US, "%.5f, %.5f", marca.lat, marca.lon)
                         } else {
                             "Sin ubicación registrada"
                         }
@@ -267,7 +291,7 @@ fun DetalleVisacionScreen(
                     }
                 }
 
-                // 3. Tarjeta de Estado de Visación
+                // 3. Tarjeta de Estado de Visación + Botones de decisión directa
                 val (visacionColor, visacionIcono, visacionTexto) = when (ui.visada) {
                     null -> Triple(Warn, Icons.Default.HourglassTop, "Pendiente de visación")
                     true -> Triple(Ok, Icons.Default.CheckCircle, "Visada: Aprobada")
@@ -321,6 +345,50 @@ fun DetalleVisacionScreen(
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
+                            }
+                        }
+
+                        if (requiereVisacion) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        foremanVm.visar(marca.id, true)
+                                        vm.cargarDetalle(marca.id)
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Ok,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Aprobar", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        foremanVm.visar(marca.id, false)
+                                        vm.cargarDetalle(marca.id)
+                                    },
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad),
+                                    border = BorderStroke(1.dp, Bad),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Rechazar", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                }
                             }
                         }
 

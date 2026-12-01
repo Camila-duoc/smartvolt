@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -149,15 +150,7 @@ fun AdminScreen(
                         )
                     }
                 },
-                navigationIcon = {
-                    IconButton(onClick = onNavUp) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
-                    }
-                },
                 actions = {
-                    IconButton(onClick = { nav.navigate("mapa") }) {
-                        Icon(Icons.Default.Map, contentDescription = "Ubicación en el mapa")
-                    }
                     IconButton(
                         onClick = {
                             vm.cerrarSesion()
@@ -284,14 +277,21 @@ fun AdminScreen(
                         }
 
                         item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                MetricaCard("Solicitudes", m.horasExtraTotales, MaterialTheme.colorScheme.primary)
-                                MetricaCard("Pendientes", m.horasExtraPendientes, Warn)
-                                MetricaCard("Aprobadas", "${m.horasExtraAprobadasHoras} h", Ok)
-                                MetricaCard("Rechazadas", m.horasExtraRechazadas, Bad)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    MetricaCard("Solicitudes", m.horasExtraTotales, MaterialTheme.colorScheme.primary)
+                                    MetricaCard("Pendientes", m.horasExtraPendientes, Warn)
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    MetricaCard("Aprobadas", "${m.horasExtraAprobadasHoras} h", Ok)
+                                    MetricaCard("Rechazadas", m.horasExtraRechazadas, Bad)
+                                }
                             }
                         }
 
@@ -558,10 +558,12 @@ fun AdminScreen(
     }
 }
 
+
 @Composable
 private fun TarjetaDesglose(
     titulo: String,
     vacio: Boolean,
+    icono: ImageVector = Icons.Default.Business,
     contenido: @Composable () -> Unit
 ) {
     Card(
@@ -573,7 +575,7 @@ private fun TarjetaDesglose(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.Business,
+                    imageVector = icono,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -651,7 +653,9 @@ private fun RowScope.MetricaCardContenido(titulo: String, valor: String, color: 
         border = BorderStroke(1.dp, color.copy(alpha = 0.45f))
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -675,6 +679,10 @@ private fun RowScope.MetricaCardContenido(titulo: String, valor: String, color: 
 private fun FilaAlerta(a: AlertaResumen, onClick: () -> Unit) {
     val color = if (a.estado == EstadoMarca.RECHAZADA) Bad else Warn
     val fecha = SimpleDateFormat("dd/MM/yyyy - HH:mm", Locale.getDefault()).format(Date(a.timestampUtc))
+    val motivoAmigable = a.motivo.replace(
+        "Ubicación simulada detectada (mock location)",
+        "GPS alterado o ubicación falsa detectada"
+    )
 
     Card(
         onClick = onClick,
@@ -716,10 +724,10 @@ private fun FilaAlerta(a: AlertaResumen, onClick: () -> Unit) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.secondary
             )
-            if (a.motivo.isNotBlank()) {
+            if (motivoAmigable.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = a.motivo,
+                    text = motivoAmigable,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -727,7 +735,6 @@ private fun FilaAlerta(a: AlertaResumen, onClick: () -> Unit) {
         }
     }
 }
-
 @Composable
 private fun TarjetaErrorAdmin(error: String) {
     Card(

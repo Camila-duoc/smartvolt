@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -44,7 +45,8 @@ val LocalNavController = staticCompositionLocalOf<NavHostController> {
 @Composable
 fun AppNav() {
     val nav = rememberNavController()
-    var modoOscuro by rememberSaveable { mutableStateOf(false) }
+    val sistemaOscuro = isSystemInDarkTheme()
+    var modoOscuro by rememberSaveable(sistemaOscuro) { mutableStateOf(sistemaOscuro) }
 
     SmartVoltTheme(darkTheme = modoOscuro) {
         CompositionLocalProvider(LocalNavController provides nav) {
