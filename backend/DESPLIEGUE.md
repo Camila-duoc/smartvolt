@@ -51,10 +51,11 @@ Si el daemon está apagado verás `failed to connect to the docker API`.
 2. Entrar a <https://dashboard.render.com> con la cuenta de GitHub.
 3. **New + → Blueprint** → elegir el repositorio `Camila-duoc/smartvolt` y la
    rama `aaaa`. Render detecta `render.yaml` y muestra el servicio
-   `smartvolt-api` (Docker `backend/Dockerfile`, health check `/api/health`,
-   disco `smartvolt-data` en `/data`).
+   `ms-smartvolt` (Docker `backend/Dockerfile`, health check `/api/health`,
+   disco `ms-smartvolt-data` en `/data`).
 4. **Apply** y esperar el primer build (5-10 min: instala Node y copia el código).
-5. Copiar la URL pública, con la forma `https://smartvolt-api-xxxx.onrender.com`.
+5. Copiar la URL pública, con la forma `https://ms-smartvolt.onrender.com`
+   (Render agrega un sufijo solo si el nombre ya está ocupado).
 6. Comprobar en el navegador `https://TU-URL/api/health` → `{"status":"ok"}` y
    `https://TU-URL/api/faenas/FAENA-DEMO-01` → la faena sembrada.
 

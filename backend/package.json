@@ -1,5 +1,5 @@
 {
-  "name": "smartvolt-api",
+  "name": "ms-smartvolt",
   "version": "1.0.0",
   "private": true,
   "description": "Microservicio propio de SmartVolt: faenas, asistencias y horas extra sobre SQLite.",

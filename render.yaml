@@ -12,7 +12,8 @@
 #     reinician en cada arranque.
 services:
   - type: web
-    name: smartvolt-api
+    # Nombre del servicio en Render; define la URL: https://ms-smartvolt.onrender.com
+    name: ms-smartvolt
     runtime: docker
     plan: starter
     region: oregon
@@ -30,6 +31,6 @@ services:
       - key: SEED_DEMO
         value: "true"
     disk:
-      name: smartvolt-data
+      name: ms-smartvolt-data
       mountPath: /data
       sizeGB: 1

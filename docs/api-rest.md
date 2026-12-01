@@ -146,30 +146,35 @@ duplicados y 500 para fallos internos.
 ## Consumo desde la app Android
 
 La app usa Retrofit 2.11 con Gson. La URL base está en `BuildConfig.API_BASE_URL` y se
-configura con la propiedad Gradle `smartvoltApiUrl`:
+configura con la propiedad Gradle `SMARTVOLT_API_URL` (si no se indica, debug usa
+`http://10.0.2.2:8080/` y release `https://api.smartvolt.invalid/`):
 
 ```powershell
 # Por defecto en debug: http://10.0.2.2:8080/
-.\gradlew.bat assembleDebug
+gradle :app:assembleCampoDebug
 
 # Teléfono físico en la misma red del PC
-.\gradlew.bat assembleDebug -PsmartvoltApiUrl=http://192.168.1.36:8080/
+gradle :app:assembleCampoDebug -PSMARTVOLT_API_URL=http://192.168.1.36:8080/
 
-# Release contra Render o Railway (HTTPS)
-.\gradlew.bat assembleRelease -PsmartvoltApiUrl=https://mi-servicio.onrender.com/
+# Release contra Render (HTTPS)
+gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://ms-smartvolt.onrender.com/
 ```
 
-El valor por defecto de release es `https://smartvolt-api.onrender.com/` y debe reemplazarse
-por la URL real. En debug se permite HTTP local mediante `app/src/debug/AndroidManifest.xml`.
+El servicio en Render se llama `ms-smartvolt`, así que su URL es
+`https://ms-smartvolt.onrender.com/` (Render agrega un sufijo si el nombre ya está ocupado).
+En debug se permite HTTP local mediante `app/src/debug/AndroidManifest.xml`.
 Para la demo, el manifiesto principal también permite HTTP, así que el APK firmado puede apuntar
 a `http://IP_DEL_PC:8080/`. En producción se recomienda volver a `usesCleartextTraffic=false`.
 
 ### Probar contra el backend local
 
 ```powershell
+# Opción 1: Docker (construye backend/Dockerfile)
+docker compose up --build -d
+
+# Opción 2: Node directo (requiere Node 22.5+)
 cd backend
-$env:JAVA_HOME = "C:\Users\juako\.jdks\jdk-17.0.20.1+1"
-.\gradlew.bat bootRun
+node src/server.js
 ```
 
 En otra terminal, verificar la salud y sembrar los datos de demostración:
@@ -179,10 +184,10 @@ Invoke-RestMethod http://localhost:8080/api/health
 Invoke-RestMethod -Method Post http://localhost:8080/api/demo/seed
 ```
 
-Luego instalar el APK debug en el emulador `smartvolt`:
+Luego instalar el APK en el emulador:
 
 ```powershell
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb install -r app\build\outputs\apk\campo\debug\app-campo-debug.apk
 ```
 
 La app abre en `http://10.0.2.2:8080/` y las pantallas muestran indicador de carga, error de
@@ -192,11 +197,10 @@ URL con la IP del PC y ambos equipos deben estar en la misma red.
 ### Probar contra la URL publicada
 
 ```powershell
-.\gradlew.bat assembleRelease -PsmartvoltApiUrl=https://mi-servicio.onrender.com/
+gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://ms-smartvolt.onrender.com/
 ```
 
-El APK firmado queda en `app/build/outputs/apk/release/app-release.apk`. El release actual se
-copió a `C:\Users\juako\Desktop\SmartVolt-Asistencia.apk`.
+El APK firmado queda en `app/build/outputs/apk/campo/release/app-campo-release.apk`.
 
 ## Base de datos
 
