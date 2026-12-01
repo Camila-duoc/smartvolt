@@ -52,11 +52,19 @@ android {
             }
         }
     }
+    // URL del microservicio propio (backend/). Se puede apuntar a la nube sin
+    // tocar el código, por ejemplo tras desplegar en Render:
+    //   gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://smartvolt-api.onrender.com/
+    val urlBackendConfigurada = (findProperty("SMARTVOLT_API_URL") as String?)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { if (it.endsWith("/")) it else "$it/" }
     buildTypes {
-        debug { buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"") } // 10.0.2.2 = PC host desde el emulador
+        // 10.0.2.2 = PC host visto desde el emulador; sirve con el backend local en 8080.
+        debug { buildConfigField("String", "API_BASE_URL", "\"${urlBackendConfigurada ?: "http://10.0.2.2:8080/"}\"") }
         release {
             isMinifyEnabled = false
-            buildConfigField("String", "API_BASE_URL", "\"https://api.smartvolt.invalid/\"")
+            buildConfigField("String", "API_BASE_URL", "\"${urlBackendConfigurada ?: "https://api.smartvolt.invalid/"}\"")
             // Firma real solo cuando existen las credenciales del keystore.
             if (archivoCredenciales.exists()) signingConfig = signingConfigs.getByName("entrega")
         }

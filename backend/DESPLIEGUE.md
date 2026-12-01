@@ -47,22 +47,32 @@ Si el daemon está apagado verás `failed to connect to the docker API`.
 
 ## 3. Render (`render.yaml`)
 
-1. Subir el repositorio a GitHub.
-2. Render → **New → Blueprint** → elegir el repo y la rama.
-3. Render crea `smartvolt-api` con Dockerfile `backend/Dockerfile`, health
-   check `/api/health` y disco persistente en `/data` (plan `starter`).
-4. Copiar la URL pública asignada.
+1. Subir el repositorio a GitHub (rama `aaaa`).
+2. Entrar a <https://dashboard.render.com> con la cuenta de GitHub.
+3. **New + → Blueprint** → elegir el repositorio `Camila-duoc/smartvolt` y la
+   rama `aaaa`. Render detecta `render.yaml` y muestra el servicio
+   `smartvolt-api` (Docker `backend/Dockerfile`, health check `/api/health`,
+   disco `smartvolt-data` en `/data`).
+4. **Apply** y esperar el primer build (5-10 min: instala Node y copia el código).
+5. Copiar la URL pública, con la forma `https://smartvolt-api-xxxx.onrender.com`.
+6. Comprobar en el navegador `https://TU-URL/api/health` → `{"status":"ok"}` y
+   `https://TU-URL/api/faenas/FAENA-DEMO-01` → la faena sembrada.
 
 Notas:
-- El disco persistente requiere plan pago. En plan gratuito se puede quitar el
-  bloque `disk:` y usar `SEED_DEMO=true`; los datos se reinician en cada deploy.
+- El disco persistente requiere plan pago (`starter`). En plan gratuito se
+  puede quitar el bloque `disk:` y dejar `SEED_DEMO=true`: la API funciona
+  igual, pero los datos se reinician en cada deploy o reinicio por inactividad.
 - El puerto lo inyecta Render en `PORT`; el backend ya lo lee.
+- `SEED_DEMO=true` solo inserta datos si la base está vacía, así que es seguro
+  dejarlo activo entre despliegues.
+- Render sirve HTTPS por defecto, que es lo que exige Android para tráfico no
+  local (sin `usesCleartextTraffic`).
 
 ## 4. Railway (`railway.json`)
 
 1. **New Project → Deploy from GitHub repo**.
 2. Agregar un **Volume** montado en `/data`.
-3. Variables: `DB_PATH=/data/smartvolt.db`, `SEED_DEMO=false` (o `true`).
+3. Variables: `DB_PATH=/data/smartvolt.db`, `SEED_DEMO=true` (o `false`).
 4. Generar dominio público en **Settings → Networking**.
 
 ## 5. Vercel: por qué no
@@ -75,19 +85,22 @@ la ruta correcta es Render, Railway, Fly.io o un VPS.
 
 ## 6. Conectar la app Android
 
-La URL llega a `BuildConfig.API_BASE_URL` por la propiedad Gradle
-`smartvoltApiUrl`.
+La URL del backend llega a `BuildConfig.API_BASE_URL` por la propiedad Gradle
+`SMARTVOLT_API_URL` (definida en `app/build.gradle.kts`). Sin la propiedad se
+usan los valores por defecto: debug `http://10.0.2.2:8080/` y release
+`https://api.smartvolt.invalid/`.
 
-Debug (emulador → PC):
-
-```properties
-smartvoltApiUrl=http://10.0.2.2:8080/
-```
-
-Release:
+Backend local (emulador → PC):
 
 ```powershell
-.\gradlew.bat assembleRelease -PsmartvoltApiUrl=https://TU-URL-PUBLICA/
+gradle :app:assembleCampoDebug
 ```
 
-Teléfono físico en la misma red: `http://IP_DEL_PC:8080/`.
+Backend en Render (APK de entrega):
+
+```powershell
+gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://TU-URL.onrender.com/
+```
+
+Teléfono físico en la misma red: `-PSMARTVOLT_API_URL=http://IP_DEL_PC:8080/`
+(el APK `campo` usa sensores reales y el backend de verdad).

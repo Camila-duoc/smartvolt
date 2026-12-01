@@ -1,3 +1,15 @@
+# render.yaml — despliegue del microservicio propio en Render.
+#
+# Render lee este archivo ("Blueprint") y crea el servicio automáticamente:
+#   Dashboard → New + → Blueprint → conecta el repo → rama `aaaa`.
+#
+# Notas de coste (importante para la entrega):
+#   - `plan: starter` es el plan más barato que permite DISCO PERSISTENTE.
+#     Sin disco, SQLite vive en el sistema de archivos efímero del contenedor:
+#     cada redeploy o reinicio por inactividad borra las asistencias.
+#   - Si solo se necesita "mostrar que responde", se puede usar `plan: free`
+#     quitando el bloque `disk`: la API funciona igual, pero los datos se
+#     reinician en cada arranque.
 services:
   - type: web
     name: smartvolt-api
@@ -5,13 +17,18 @@ services:
     plan: starter
     region: oregon
     dockerfilePath: ./backend/Dockerfile
+    # El contexto es la raíz del repo porque el Dockerfile está en backend/.
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
+      # Ruta de la base SQLite dentro del disco persistente montado abajo.
       - key: DB_PATH
         value: /data/smartvolt.db
+      # true = carga los datos de demostración al primer arranque, para que el
+      # panel y las pruebas tengan faenas/asistencias desde el minuto cero.
+      # Es idempotente: si la base ya tiene datos, no duplica nada.
       - key: SEED_DEMO
-        value: "false"
+        value: "true"
     disk:
       name: smartvolt-data
       mountPath: /data
