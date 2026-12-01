@@ -1,0 +1,14 @@
+{
+  "name": "smartvolt-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Microservicio propio de SmartVolt: faenas, asistencias y horas extra sobre SQLite.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  }
+}

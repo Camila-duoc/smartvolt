@@ -1,6 +1,16 @@
 package cl.smartvolt.asistencia.modelo
 
-enum class Rol { ADMIN, CAPATAZ, OPERARIO }
+/**
+ * Roles del sistema (la pauta exige al menos cuatro).
+ *
+ * - [OPERARIO]    marca su propia asistencia y ve solo su historial.
+ * - [CAPATAZ]     revisa y visa las marcas de SU faena.
+ * - [SUPERVISOR]  supervisa el turno: visa marcas y consulta el consolidado de
+ *                 todas las faenas (horas extra e historial), pero no puede
+ *                 administrar la faena ni mover su ubicación compartida.
+ * - [ADMIN]       administra faenas, perímetro, ubicación compartida y reportes.
+ */
+enum class Rol { ADMIN, CAPATAZ, SUPERVISOR, OPERARIO }
 enum class TipoMarca { IN, OUT }
 enum class EstadoMarca { VALIDA, SOSPECHOSA, RECHAZADA }
 enum class SyncEstado { PENDIENTE, ENVIADA, ERROR }

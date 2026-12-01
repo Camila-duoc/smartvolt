@@ -8,6 +8,9 @@ import cl.smartvolt.asistencia.data.remote.ApiService
 import cl.smartvolt.asistencia.data.remote.FakeApiService
 import cl.smartvolt.asistencia.data.repository.AttendanceRepository
 import cl.smartvolt.asistencia.data.repository.RoomAttendanceRepository
+import cl.smartvolt.asistencia.data.remote.clima.ClimaApi
+import cl.smartvolt.asistencia.data.local.PinStore
+import cl.smartvolt.asistencia.data.local.PrefsPinStore
 import cl.smartvolt.asistencia.domain.antifraude.RuleEngine
 import cl.smartvolt.asistencia.sensors.*
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -46,6 +49,34 @@ object AppModule {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build().create(ApiService::class.java)
     }
+
+    /**
+     * Retrofit para la API externa pública (Open-Meteo).
+     *
+     * Va separado del Retrofit del backend propio porque tiene otro host, otra
+     * base URL y timeouts más cortos: si el clima falla, la app debe seguir
+     * funcionando sin bloquear el marcaje de asistencia.
+     */
+    @Provides @Singleton
+    fun climaApi(): ClimaApi {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        val json = Json { ignoreUnknownKeys = true }
+        return Retrofit.Builder()
+            .baseUrl(BuildConfig.CLIMA_BASE_URL)
+            .client(client)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(ClimaApi::class.java)
+    }
+
+    /**
+     * Enlaza la interfaz [PinStore] con su implementación real (SharedPreferences).
+     * Los ViewModels y tests dependen solo de la interfaz.
+     */
+    @Provides @Singleton fun pinStore(@ApplicationContext c: Context): PinStore = PrefsPinStore(c)
 
     @Provides @Singleton fun ruleEngine(): RuleEngine = RuleEngine.porDefecto()
 

@@ -32,6 +32,7 @@ import cl.smartvolt.asistencia.ui.view.auth.LoginScreen
 import cl.smartvolt.asistencia.ui.view.general.MapaScreen
 import cl.smartvolt.asistencia.ui.view.horasextra.MisHorasExtraScreen
 import cl.smartvolt.asistencia.ui.view.auth.RegisterView
+import cl.smartvolt.asistencia.ui.view.auth.RecuperarScreen
 import cl.smartvolt.asistencia.ui.view.profile.EditProfileView
 import cl.smartvolt.asistencia.ui.view.settings.SettingsView
 import cl.smartvolt.asistencia.ui.view.splash.SplashView
@@ -81,11 +82,22 @@ fun AppNav() {
                             val destino = when (rol) {
                                 Rol.OPERARIO -> "operario"
                                 Rol.CAPATAZ -> "capataz"
+                                // El supervisor usa el mismo panel de visación que
+                                // el capataz: su alcance mayor se ve en el
+                                // calendario consolidado y en horas extra.
+                                Rol.SUPERVISOR -> "capataz"
                                 Rol.ADMIN -> "admin"
                             }
                             nav.navigate(destino) { popUpTo("login") { inclusive = true } }
-                        }
+                        },
+                        onNavigateToRegister = { nav.navigate("register") },
+                        onNavigateToRecover = { nav.navigate("recuperar") }
                     )
+                }
+
+                // Recuperación de PIN: el usuario fija un PIN nuevo con su código.
+                composable("recuperar") {
+                    RecuperarScreen(onVolver = { nav.popBackStack() })
                 }
 
                 composable("register") {

@@ -1,0 +1,17 @@
+# El contenedor sólo necesita backend/package.json y backend/src.
+.git
+.gitignore
+.gradle
+.idea
+.kotlin
+build
+app
+room_v2
+room_v3
+docs
+backend/data
+backend/node_modules
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.log

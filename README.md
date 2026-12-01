@@ -11,10 +11,11 @@ Proyecto académico desarrollado con Kotlin, Jetpack Compose y Material 3.
 
 ## Descripción del proyecto
 
-Smart-Volt Asistencia está pensada para tres roles:
+Smart-Volt Asistencia está pensada para cuatro roles:
 
 - **Operario:** marca su entrada o salida, revisa su historial y solicita horas extra.
 - **Capataz:** supervisa la presencia de su faena, visa marcas sospechosas y resuelve solicitudes de horas extra.
+- **Supervisor:** visa marcas y consulta el consolidado de todas las faenas (historial y horas extra), sin administrar la faena ni mover su ubicación compartida.
 - **Administración:** revisa métricas globales, alertas, integridad de los registros y exporta reportes.
 
 Cada marca se valida con reglas como ubicación simulada, geocerca, proximidad a balizas Bluetooth, secuencia entrada/salida, modo desarrollador y coherencia del reloj. El resultado puede ser **VÁLIDA**, **SOSPECHOSA** o **RECHAZADA**. Además, cada registro se encadena con SHA-256 para detectar alteraciones.
@@ -28,8 +29,19 @@ La app funciona **offline-first**: las marcas se guardan en Room y se sincroniza
 - Login con código de usuario y PIN.
 - Validación por campo: formato del código y PIN de 4 dígitos.
 - Mensajes de error junto a cada campo y error general de autenticación.
-- Redirección automática según el rol: operario, capataz o administración.
+- Redirección automática según el rol: operario, capataz, supervisor o administración.
 - Sesión compartida en memoria mediante `SessionState`.
+
+### Recuperación de acceso y cambio de PIN
+
+- Pantalla **"¿Olvidaste tu PIN?"** accesible desde el login
+  (`RecuperarScreen.kt` + `RecuperarViewModel.kt`).
+- El usuario escribe su código, define un PIN nuevo y lo confirma; se reutiliza
+  la validación del login (`ValidarLoginUseCase`) para no duplicar reglas.
+- El PIN se guarda con `PinStore` (SharedPreferences, `smartvolt_pines`), así
+  que el login acepta el PIN nuevo y deja de aceptar el `1234` de demostración.
+- Al ser una demo académica el cambio es local e inmediato; en producción
+  equivaldría a un código de un solo uso enviado por correo o SMS.
 
 ### Marcaje de asistencia
 
@@ -65,7 +77,7 @@ Las reglas bloqueantes generan un rechazo; las de advertencia generan una marca 
 
 - Base de datos local Room (`smartvolt.db`, versión 4).
 - 10 entidades: usuarios, faenas, frentes, beacons, marcas, lecturas BLE, eventos antifraude, visaciones, horas extra y ubicación compartida.
-- Migraciones 1→2, 2→3 y 3→4.
+- Migraciones 1â†’2, 2â†’3 y 3â†’4.
 - Carga inicial desde `assets/seed.json` con faenas, frentes, beacons, usuarios y marcas de ejemplo.
 - Marcas nuevas guardadas como `PENDIENTE`.
 - Sincronización con WorkManager al recuperar conexión, con backoff exponencial.
@@ -84,7 +96,7 @@ Las reglas bloqueantes generan un rechazo; las de advertencia generan una marca 
 - Calendario mensual con marcas agrupadas por día.
 - Colores semánticos según el estado del día: válido, sospechoso, rechazado o sin marcas.
 - Leyenda de estados y detalle de las marcas de un día.
-- Vista adaptada al rol: historial propio, de la faena o general.
+- Vista adaptada al rol: historial propio (operario), de la faena (capataz), consolidado de todas las faenas (supervisor) o general (administración).
 
 ### Mapa y ubicación compartida
 
@@ -93,7 +105,7 @@ Las reglas bloqueantes generan un rechazo; las de advertencia generan una marca 
 - Administración puede seleccionar un punto en el mapa y guardarlo para todos los roles.
 - Operarios y capataces solo consultan la ubicación.
 
-### Panel de capataz
+### Panel de capataz y supervisor
 
 - Presencia por faena con la última marca de cada operario.
 - Conteo de marcas sospechosas pendientes de visación.
@@ -159,26 +171,26 @@ En la variante `demo`, la pantalla de marcaje permite cambiar el escenario simul
 
 ```text
 app/src/main/java/cl/smartvolt/asistencia/
-├── MainActivity.kt, SmartVoltApp.kt
-├── data/
-│   ├── remote/          # ApiService (Retrofit) y FakeApi de demo
-│   └── repository/      # AttendanceRepository + implementación Room
-├── di/                  # AppModule (Hilt)
-├── domain/
-│   ├── antifraude/      # RuleEngine y reglas antifraude
-│   ├── calendario/      # utilidades de calendario
-│   ├── geo/             # cálculos de geocerca
-│   └── usecase/         # registrar marca, hash, login, horas extra, exportar
-├── modelo/              # Modelos, Entidades, DAOs y DTOs
-├── notifications/       # canales y notificaciones locales
-├── sensors/             # sensores reales y simulados
-├── sync/                # SyncWorker y SyncScheduler
-├── ui/
-│   ├── compoments/      # componentes reutilizables
-│   ├── navigation/      # AppNav
-│   ├── theme/           # tema Material 3
-│   └── view/            # pantallas Compose
-└── viewmodel/           # AppDatabase y ViewModels
+â”œâ”€â”€ MainActivity.kt, SmartVoltApp.kt
+â”œâ”€â”€ data/
+â”‚   â”œâ”€â”€ remote/          # ApiService (Retrofit) y FakeApi de demo
+â”‚   â””â”€â”€ repository/      # AttendanceRepository + implementación Room
+â”œâ”€â”€ di/                  # AppModule (Hilt)
+â”œâ”€â”€ domain/
+â”‚   â”œâ”€â”€ antifraude/      # RuleEngine y reglas antifraude
+â”‚   â”œâ”€â”€ calendario/      # utilidades de calendario
+â”‚   â”œâ”€â”€ geo/             # cálculos de geocerca
+â”‚   â””â”€â”€ usecase/         # registrar marca, hash, login, horas extra, exportar
+â”œâ”€â”€ modelo/              # Modelos, Entidades, DAOs y DTOs
+â”œâ”€â”€ notifications/       # canales y notificaciones locales
+â”œâ”€â”€ sensors/             # sensores reales y simulados
+â”œâ”€â”€ sync/                # SyncWorker y SyncScheduler
+â”œâ”€â”€ ui/
+â”‚   â”œâ”€â”€ compoments/      # componentes reutilizables
+â”‚   â”œâ”€â”€ navigation/      # AppNav
+â”‚   â”œâ”€â”€ theme/           # tema Material 3
+â”‚   â””â”€â”€ view/            # pantallas Compose
+â””â”€â”€ viewmodel/           # AppDatabase y ViewModels
 ```
 
 ## Cómo ejecutar
@@ -204,10 +216,10 @@ app/src/main/java/cl/smartvolt/asistencia/
 3. Esperar a que Gradle sincronice las dependencias.
 
 4. Seleccionar la variante de compilación `demoDebug`:
-   - Menú **Build → Select Build Variant**.
+   - Menú **Build â†’ Select Build Variant**.
    - Elegir `demoDebug`.
 
-5. Ejecutar la app con **Run ▶** sobre un emulador o dispositivo.
+5. Ejecutar la app con **Run â–¶** sobre un emulador o dispositivo.
 
 6. Al iniciar, conceder los permisos de ubicación, Bluetooth y notificaciones cuando corresponda.
 
@@ -234,6 +246,7 @@ gradle :app:assembleCampoDebug
 |---|---|---|
 | Operario | `OP-0001` | `1234` |
 | Capataz | `CAP-0001` | `1234` |
+| Supervisor | `SUP-0001` | `1234` |
 | Administración | `ADM-0001` | `1234` |
 
 También existen otros usuarios de ejemplo en `app/src/main/assets/seed.json`.
@@ -244,7 +257,7 @@ Las pruebas unitarias están en `app/src/test/java/cl/smartvolt/asistencia/`.
 
 Desde Android Studio:
 
-- Clic derecho sobre la carpeta `test` → **Run 'Tests in ...'**.
+- Clic derecho sobre la carpeta `test` â†’ **Run 'Tests in ...'**.
 
 Desde Gradle:
 
@@ -262,6 +275,40 @@ Las pruebas cubren, entre otros:
 - ViewModels de horas extra, mapa, visación y administración.
 - Exportación CSV y API simulada.
 
+### Cobertura con JaCoCo
+
+JaCoCo es la herramienta que mide **qué líneas de código ejecutan realmente las
+pruebas**. Se activó en `app/build.gradle.kts` y agrega tres tareas:
+
+```bash
+gradle :app:jacocoDemoDebugReport     # genera el informe HTML/XML
+gradle :app:jacocoDemoDebugVerify     # falla si la cobertura < 80 %
+```
+
+El informe queda en
+`app/build/reports/jacoco/jacocoDemoDebugReport/html/index.html`
+y el resumen en `.xml` junto a él.
+
+**Qué se mide.** El porcentaje se calcula sobre la lógica de negocio que se
+puede ejercitar con pruebas unitarias JVM:
+
+- `domain/**`: reglas antifraude, geolocalización, calendario y casos de uso.
+- `viewmodel/**`: estado de cada pantalla.
+- `data/remote/**`: contratos y mapeos de Retrofit.
+
+**Qué se excluye y por qué.** No se excluye nada "para subir el número"; se
+excluye lo que una prueba JVM no puede ejecutar de forma honesta:
+
+| Excluido | Motivo |
+|---|---|
+| `ui/**`, `MainActivity`, `App` | Compose necesita emulador o Robolectric. |
+| `sensors/**` | GPS y Bluetooth requieren hardware. |
+| `sync/**`, `notifications/**` | WorkManager y notificaciones del sistema. |
+| `data/repository/**` | Implementación de Room; exige pruebas de instrumentación. |
+| `di/**` | Grafo generado por Hilt. |
+| `modelo/**` | DTOs y entidades sin lógica (solo datos). |
+| `R`, `BuildConfig`, `Hilt_*`, `*_Factory`, `*_Impl*` | Código generado por el compilador o KSP. |
+
 ## Limitaciones conocidas
 
 - No hay backend real: en `demo` la API es simulada y en `campo` se espera un servidor en `API_BASE_URL`.
@@ -274,3 +321,66 @@ Las pruebas cubren, entre otros:
 ## Repositorio
 
 - GitHub: [https://github.com/Camila-duoc/smartvolt](https://github.com/Camila-duoc/smartvolt)
+
+## Backend propio y APIs
+
+### Microservicio (código en `backend/`)
+
+Backend REST propio en **Node.js 24 + SQLite**, sin dependencias externas, con
+base de datos y CRUD completo. Se levanta con Docker Compose o directamente con
+Node. Detalle del contrato en [`docs/api-rest.md`](docs/api-rest.md) y guía de
+despliegue en [`backend/DESPLIEGUE.md`](backend/DESPLIEGUE.md).
+
+```powershell
+docker compose up --build -d     # API en http://localhost:8080
+cd backend; node src/server.js   # alternativa sin Docker
+```
+
+Endpoints propios (`http://localhost:8080`):
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/health` | Estado del servicio |
+| GET | `/api/faenas/{siteId}` | Faena y perímetro |
+| PUT | `/api/faenas/{siteId}` | Crear o actualizar faena |
+| GET | `/api/asistencias?siteId=&workerId=` | Marcas de asistencia |
+| POST | `/api/asistencias` | Crear marca |
+| GET | `/api/solicitudes?siteId=&workerId=` | Solicitudes de horas extra |
+| POST | `/api/solicitudes` | Crear solicitud |
+| PATCH | `/api/solicitudes/{approvalId}` | Aprobar / rechazar |
+| POST | `/api/v1/marcas/lote` | Sincronización: lote de marcas offline |
+| GET | `/api/v1/sincronizacion/configuracion` | Sincronización: faenas y versión |
+| POST | `/api/demo/seed` | Datos de demostración |
+
+### API externa pública (Retrofit)
+
+La app consume **Open-Meteo** para mostrar el clima actual de la faena en la
+pantalla de inicio del operario. No requiere clave y es independiente del
+backend propio: si falla, el marcaje sigue funcionando.
+
+`GET https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,wind_speed_10m,weather_code&timezone=auto`
+
+Implementación: `app/src/main/java/cl/smartvolt/asistencia/data/remote/clima/`
+(`ClimaApi`, `ClimaRepositorio`) y `ui/view/operario/ClimaFaenaCard.kt`.
+## Firma del APK y entrega
+
+El proyecto incluye un keystore de demostración en `keystore/smartvolt-release.jks`
+con sus credenciales en `keystore/keystore.properties` (son credenciales
+académicas, no de producción). `app/build.gradle.kts` lee ese archivo y crea la
+`signingConfig` **entrega**.
+
+```powershell
+# APK firmado listo para instalar / entregar
+gradle :app:assembleCampoRelease
+# queda en: app/build/outputs/apk/campo/release/app-campo-release.apk
+```
+
+Verificar la firma:
+
+```powershell
+& "$env:JAVA_HOME\bin\apksigner.bat" verify --print-certs `
+  app\build\outputs\apk\campo\release\app-campo-release.apk
+```
+
+Si `keystore/keystore.properties` no existe, el build no falla: el APK release
+simplemente sale sin firmar (útil en otra máquina sin el keystore).

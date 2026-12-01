@@ -1,0 +1,144 @@
+// ---------------------------------------------------------------------------
+// server.js
+// Punto de entrada del microservicio.
+//
+// No usa frameworks (Express, Fastify, etc.): sólo el módulo http de Node y
+// node:sqlite. Así el backend es chico, no tiene dependencias externas y se
+// puede levantar con `node src/server.js` sin instalar nada.
+//
+// Rutas:
+//   GET    /api/health
+//   GET    /api/faenas/:siteId
+//   PUT    /api/faenas/:siteId
+//   GET    /api/asistencias?siteId=&workerId=
+//   POST   /api/asistencias
+//   GET    /api/solicitudes?siteId=&workerId=
+//   POST   /api/solicitudes
+//   PATCH  /api/solicitudes/:approvalId
+//   POST   /api/v1/marcas/lote                       (sincronización de la app)
+//   GET    /api/v1/sincronizacion/configuracion      (sincronización de la app)
+//   POST   /api/demo/seed
+// ---------------------------------------------------------------------------
+
+import http from 'node:http';
+import { aplicarCors, enviarJson, enviarSinContenido, leerJson, ErrorHttp } from './http.js';
+import { sembrarDemo } from './seed.js';
+import { obtenerSalud } from './rutas/salud.js';
+import { obtenerFaena, guardarFaena } from './rutas/faenas.js';
+import { listarAsistencias, crearAsistencia } from './rutas/asistencias.js';
+import { listarSolicitudes, crearSolicitud, decidirSolicitud } from './rutas/solicitudes.js';
+import { sembrarDatosDemo } from './rutas/demo.js';
+import { enviarLote, obtenerConfiguracion } from './rutas/sincronizacion.js';
+
+const PUERTO = Number(process.env.PORT || 8080);
+
+/**
+ * Decide qué función atender según método + path.
+ * Devuelve { estado, cuerpo } o lanza ErrorHttp.
+ */
+async function despachar(req) {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const partes = url.pathname.split('/').filter(Boolean); // ['api','faenas','X']
+  const metodo = req.method;
+
+  // --- Salud -------------------------------------------------------------
+  if (metodo === 'GET' && partes.length === 2 && partes[1] === 'health') {
+    return obtenerSalud();
+  }
+
+  // --- Faenas ------------------------------------------------------------
+  if (partes[1] === 'faenas' && partes.length === 3) {
+    const siteId = decodeURIComponent(partes[2]);
+    if (metodo === 'GET') return obtenerFaena(siteId);
+    if (metodo === 'PUT') return guardarFaena(siteId, await leerJson(req));
+  }
+
+  // --- Asistencias -------------------------------------------------------
+  if (partes[1] === 'asistencias' && partes.length === 2) {
+    if (metodo === 'GET') {
+      return listarAsistencias({
+        siteId: url.searchParams.get('siteId'),
+        workerId: url.searchParams.get('workerId')
+      });
+    }
+    if (metodo === 'POST') return crearAsistencia(await leerJson(req));
+  }
+
+  // --- Solicitudes de horas extra ---------------------------------------
+  if (partes[1] === 'solicitudes' && partes.length === 2) {
+    if (metodo === 'GET') {
+      return listarSolicitudes({
+        siteId: url.searchParams.get('siteId'),
+        workerId: url.searchParams.get('workerId')
+      });
+    }
+    if (metodo === 'POST') return crearSolicitud(await leerJson(req));
+  }
+
+  if (metodo === 'PATCH' && partes[1] === 'solicitudes' && partes.length === 3) {
+    const approvalId = decodeURIComponent(partes[2]);
+    return decidirSolicitud(approvalId, await leerJson(req));
+  }
+
+  // --- Sincronización de la app Android (Retrofit v1) --------------------
+  // La app envía las marcas en lote y descarga la configuración de la faena.
+  if (partes[1] === 'v1' && partes[2] === 'marcas' && partes[3] === 'lote' && metodo === 'POST') {
+    return enviarLote(await leerJson(req));
+  }
+
+  if (
+    metodo === 'GET' &&
+    partes[1] === 'v1' &&
+    partes[2] === 'sincronizacion' &&
+    partes[3] === 'configuracion'
+  ) {
+    return obtenerConfiguracion();
+  }
+
+  // --- Datos demo --------------------------------------------------------
+  if (metodo === 'POST' && partes[1] === 'demo' && partes[2] === 'seed') {
+    return sembrarDatosDemo();
+  }
+
+  throw new ErrorHttp(404, `Ruta no encontrada: ${metodo} ${url.pathname}`);
+}
+
+const servidor = http.createServer(async (req, res) => {
+  aplicarCors(res);
+
+  // El navegador manda OPTIONS antes de POST/PUT/PATCH con JSON.
+  if (req.method === 'OPTIONS') return enviarSinContenido(res);
+
+  try {
+    const { estado, cuerpo } = await despachar(req);
+    enviarJson(res, estado, cuerpo);
+  } catch (error) {
+    if (error instanceof ErrorHttp) {
+      enviarJson(res, error.estado, { error: error.message });
+      return;
+    }
+
+    // Error inesperado: se registra en el log y se devuelve 500 sin filtrar
+    // detalles internos al cliente.
+    console.error('[error interno]', error);
+    enviarJson(res, 500, { error: 'Error interno del servidor' });
+  }
+});
+
+servidor.listen(PUERTO, () => {
+  console.log(`SmartVolt API escuchando en http://localhost:${PUERTO}`);
+
+  // SEED_DEMO=true deja datos listos al arrancar (útil en la nube/demo).
+  if (process.env.SEED_DEMO === 'true') {
+    const resultado = sembrarDemo();
+    console.log(`Datos demo cargados: ${resultado.asistencias} asistencias, ${resultado.solicitudes} solicitudes`);
+  }
+});
+
+// Cierre ordenado: Docker manda SIGTERM al detener el contenedor.
+for (const senal of ['SIGINT', 'SIGTERM']) {
+  process.on(senal, () => {
+    console.log(`\nCerrando por ${senal}...`);
+    servidor.close(() => process.exit(0));
+  });
+}
