@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    container_name: smartvolt-api
+    container_name: ms-smartvolt
     ports:
       - "8080:8080"
     environment:

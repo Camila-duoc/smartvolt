@@ -54,7 +54,7 @@ android {
     }
     // URL del microservicio propio (backend/). Se puede apuntar a la nube sin
     // tocar el código, por ejemplo tras desplegar en Render:
-    //   gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://smartvolt-api.onrender.com/
+    //   gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://ms-smartvolt.onrender.com/
     val urlBackendConfigurada = (findProperty("SMARTVOLT_API_URL") as String?)
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
