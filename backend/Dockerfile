@@ -34,7 +34,10 @@ RUN apk add --no-cache su-exec \
     && mkdir -p /data \
     && chown -R smartvolt:smartvolt /app /data
 
-VOLUME ["/data"]
+# NO restaurar VOLUME ["/data"]: Railway rechaza la instrucción Docker VOLUME
+# ("docker VOLUME ... is not supported, use Railway Volumes"). El disco se
+# declara fuera de la imagen: Railway Volume en /data, disk de render.yaml y
+# volumen de docker-compose.yml.
 EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

@@ -104,14 +104,18 @@ registry: lee el repositorio y el `railway.json` de la raíz.
    `https://TU-URL/api/faenas/FAENA-DEMO-01` → la faena sembrada.
 
 Notas específicas de Railway:
+- **No poner `VOLUME ["/data"]` en el Dockerfile**: Railway lo rechaza en la
+  validación del build (*"docker VOLUME ... is not supported, use Railway
+  Volumes"*). El disco se crea en el panel (paso 4), no en la imagen.
 - El volumen y los servicios los cobra por uso (plan Hobby, ~5 USD/mes); la
   prueba inicial de 5 USD alcanza para varios días de demo.
 - Si el contenedor arranca pero responde 502, revisar *Deploy Logs*: casi
   siempre es el volumen montado en otra ruta (debe ser exactamente `/data`).
 - El `ENTRYPOINT` de la imagen ajusta el dueño de `/data` antes de bajar
   privilegios, así que el volumen puede llegar como `root` sin romper SQLite.
-- Cada `git push` a `aaaa` redespliega automáticamente (solo se vigilan
-  `backend/**` y `railway.json` por los `watchPatterns`).
+- Cada `git push` a la rama conectada (configurada en Settings → Source)
+  redespliega automáticamente (solo se vigilan `backend/**` y `railway.json`
+  por los `watchPatterns`).
 
 ## 5. Vercel: por qué no
 
