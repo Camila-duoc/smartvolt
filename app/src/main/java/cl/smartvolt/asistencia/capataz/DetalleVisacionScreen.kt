@@ -1,4 +1,4 @@
-package cl.smartvolt.asistencia.ui.view.capataz
+package cl.smartvolt.asistencia.capataz
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -62,8 +62,6 @@ import cl.smartvolt.asistencia.modelo.EstadoMarca
 import cl.smartvolt.asistencia.ui.theme.Bad
 import cl.smartvolt.asistencia.ui.theme.Ok
 import cl.smartvolt.asistencia.ui.theme.Warn
-import cl.smartvolt.asistencia.viewmodel.DetalleVisacionViewModel
-import cl.smartvolt.asistencia.viewmodel.ForemanViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

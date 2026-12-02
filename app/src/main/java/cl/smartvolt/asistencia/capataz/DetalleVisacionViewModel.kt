@@ -1,4 +1,4 @@
-package cl.smartvolt.asistencia.viewmodel
+package cl.smartvolt.asistencia.capataz
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

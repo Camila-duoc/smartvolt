@@ -1,10 +1,11 @@
-package cl.smartvolt.asistencia.viewmodel
+package cl.smartvolt.asistencia.operario
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.smartvolt.asistencia.data.remote.clima.ClimaFaena
 import cl.smartvolt.asistencia.data.remote.clima.ClimaRepositorio
 import cl.smartvolt.asistencia.data.repository.AttendanceRepository
+import cl.smartvolt.asistencia.viewmodel.SessionState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -21,12 +21,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import cl.smartvolt.asistencia.modelo.Rol
 import cl.smartvolt.asistencia.ui.theme.SmartVoltTheme
-import cl.smartvolt.asistencia.ui.view.admin.AdminScreen
+import cl.smartvolt.asistencia.admin.AdminScreen
 import cl.smartvolt.asistencia.ui.view.horasextra.AprobarHoraExtraScreen
 import cl.smartvolt.asistencia.ui.view.general.CalendarioScreen
-import cl.smartvolt.asistencia.ui.view.operario.CheckInScreen
-import cl.smartvolt.asistencia.ui.view.capataz.DetalleVisacionScreen
-import cl.smartvolt.asistencia.ui.view.capataz.ForemanScreen
+import cl.smartvolt.asistencia.operario.CheckInScreen
+import cl.smartvolt.asistencia.capataz.DetalleVisacionScreen
+import cl.smartvolt.asistencia.capataz.ForemanScreen
 import cl.smartvolt.asistencia.ui.view.horasextra.HoraExtraScreen
 import cl.smartvolt.asistencia.ui.view.auth.LoginScreen
 import cl.smartvolt.asistencia.ui.view.general.MapaScreen

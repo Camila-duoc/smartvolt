@@ -1,4 +1,4 @@
-package cl.smartvolt.asistencia.viewmodel
+package cl.smartvolt.asistencia.operario
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -10,6 +10,7 @@ import cl.smartvolt.asistencia.modelo.TipoMarca
 import cl.smartvolt.asistencia.modelo.Veredicto
 import cl.smartvolt.asistencia.notifications.Notificaciones
 import cl.smartvolt.asistencia.sync.SyncScheduler
+import cl.smartvolt.asistencia.viewmodel.SessionState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow

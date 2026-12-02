@@ -1,4 +1,4 @@
-package cl.smartvolt.asistencia.ui.view.operario
+package cl.smartvolt.asistencia.operario
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cl.smartvolt.asistencia.viewmodel.ClimaUi
 import java.util.Locale
 
 /**

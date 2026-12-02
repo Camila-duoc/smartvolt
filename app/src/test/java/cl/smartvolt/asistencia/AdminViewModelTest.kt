@@ -7,7 +7,7 @@ import cl.smartvolt.asistencia.modelo.EstadoHoraExtra
 import cl.smartvolt.asistencia.modelo.EstadoMarca
 import cl.smartvolt.asistencia.modelo.SyncEstado
 import cl.smartvolt.asistencia.modelo.TipoMarca
-import cl.smartvolt.asistencia.viewmodel.AdminViewModel
+import cl.smartvolt.asistencia.admin.AdminViewModel
 import cl.smartvolt.asistencia.viewmodel.SessionState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf

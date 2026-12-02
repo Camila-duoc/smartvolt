@@ -1,4 +1,4 @@
-package cl.smartvolt.asistencia.ui.view.admin
+package cl.smartvolt.asistencia.admin
 
 import android.content.Context
 import android.content.Intent
@@ -78,8 +78,6 @@ import cl.smartvolt.asistencia.ui.navigation.LocalNavController
 import cl.smartvolt.asistencia.ui.theme.Bad
 import cl.smartvolt.asistencia.ui.theme.Ok
 import cl.smartvolt.asistencia.ui.theme.Warn
-import cl.smartvolt.asistencia.viewmodel.AdminViewModel
-import cl.smartvolt.asistencia.viewmodel.AlertaResumen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

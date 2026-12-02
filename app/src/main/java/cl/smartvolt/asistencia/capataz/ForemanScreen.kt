@@ -1,4 +1,4 @@
-package cl.smartvolt.asistencia.ui.view.capataz
+package cl.smartvolt.asistencia.capataz
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -25,7 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Engineering
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreTime
@@ -68,7 +67,6 @@ import cl.smartvolt.asistencia.ui.navigation.LocalNavController
 import cl.smartvolt.asistencia.ui.theme.Bad
 import cl.smartvolt.asistencia.ui.theme.Ok
 import cl.smartvolt.asistencia.ui.theme.Warn
-import cl.smartvolt.asistencia.viewmodel.ForemanViewModel
 
 private data class ForemanNavItem(val titulo: String, val icono: ImageVector)
 

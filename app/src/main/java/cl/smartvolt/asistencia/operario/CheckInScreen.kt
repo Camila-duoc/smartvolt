@@ -1,4 +1,4 @@
-package cl.smartvolt.asistencia.ui.view.operario
+package cl.smartvolt.asistencia.operario
 
 import android.Manifest
 import android.content.Context
@@ -104,9 +104,6 @@ import cl.smartvolt.asistencia.ui.theme.Bad
 import cl.smartvolt.asistencia.ui.theme.Ok
 import cl.smartvolt.asistencia.ui.theme.Warn
 import cl.smartvolt.asistencia.ui.view.profile.ProfileView
-import cl.smartvolt.asistencia.viewmodel.CheckInViewModel
-import cl.smartvolt.asistencia.viewmodel.ClimaUi
-import cl.smartvolt.asistencia.viewmodel.ClimaViewModel
 import cl.smartvolt.asistencia.ui.view.horasextra.MisHorasExtraTabContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -154,7 +151,7 @@ fun CheckInScreen(vm: CheckInViewModel = hiltViewModel()) {
     }
 
     val nav = LocalNavController.current
-    val pagerState = rememberPagerState(pageCount = { 3})
+    val pagerState = rememberPagerState(pageCount = { 3 })
     val coroutineScope = rememberCoroutineScope()
     var mostrarAvisosDialog by remember { mutableStateOf(false) }
     var fotoUriLocal by remember { mutableStateOf<String?>(null) }

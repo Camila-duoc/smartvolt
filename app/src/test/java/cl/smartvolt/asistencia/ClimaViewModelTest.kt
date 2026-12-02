@@ -10,7 +10,7 @@ import cl.smartvolt.asistencia.modelo.Rol
 import cl.smartvolt.asistencia.modelo.TipoPerimetro
 import cl.smartvolt.asistencia.modelo.UbicacionCompartida
 import cl.smartvolt.asistencia.modelo.UsuarioEntity
-import cl.smartvolt.asistencia.viewmodel.ClimaViewModel
+import cl.smartvolt.asistencia.operario.ClimaViewModel
 import cl.smartvolt.asistencia.viewmodel.SessionState
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
