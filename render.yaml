@@ -1,0 +1,17 @@
+# render.yaml — despliegue del microservicio propio en Render.
+services:
+  - type: web
+    name: ms-smartvolt
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./backend-java/Dockerfile
+    dockerContext: ./backend-java
+    healthCheckPath: /api/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: default
+    disk:
+      name: ms-smartvolt-data
+      mountPath: /data
+      sizeGB: 1

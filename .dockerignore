@@ -1,0 +1,17 @@
+.git
+.gitignore
+.gradle
+.idea
+.kotlin
+build
+app
+room_v2
+room_v3
+docs
+backend-java/build
+backend-java/.gradle
+backend-java/data
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.log
