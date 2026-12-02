@@ -60,6 +60,10 @@ Si el daemon está apagado verás `failed to connect to the docker API`.
    `https://TU-URL/api/faenas/FAENA-DEMO-01` → la faena sembrada.
 
 Notas:
+- Si el repositorio no aparece en la lista al crear el Blueprint, la GitHub App
+  de Render no tiene permiso sobre él: **Account Settings → GitHub →
+  Configure account** → marcar `Camila-duoc/smartvolt` → guardar y volver a
+  intentar. Es el motivo más común de "no me deja seleccionar el repositorio".
 - El disco persistente requiere plan pago (`starter`). En plan gratuito se
   puede quitar el bloque `disk:` y dejar `SEED_DEMO=true`: la API funciona
   igual, pero los datos se reinician en cada deploy o reinicio por inactividad.
@@ -69,12 +73,45 @@ Notas:
 - Render sirve HTTPS por defecto, que es lo que exige Android para tráfico no
   local (sin `usesCleartextTraffic`).
 
-## 4. Railway (`railway.json`)
+## 4. Railway (`railway.json`) — ruta recomendada
 
-1. **New Project → Deploy from GitHub repo**.
-2. Agregar un **Volume** montado en `/data`.
-3. Variables: `DB_PATH=/data/smartvolt.db`, `SEED_DEMO=true` (o `false`).
-4. Generar dominio público en **Settings → Networking**.
+Railway construye la imagen desde `backend/Dockerfile` sin subir nada a un
+registry: lee el repositorio y el `railway.json` de la raíz.
+
+1. Entrar a <https://railway.app> e iniciar sesión con GitHub.
+2. **New Project → Deploy from GitHub repo** → autorizar la GitHub App si la
+   pide (es el mismo permiso que Render: sin eso el repo no aparece) →
+   elegir `Camila-duoc/smartvolt` y la rama `aaaa`.
+3. Dejar el **Root Directory VACÍO** (raíz del repo). Si se pone `backend`, el
+   `dockerfilePath` deja de calzar y el build falla. Railway detecta
+   `railway.json` (`builder: DOCKERFILE`, `dockerfilePath: backend/Dockerfile`,
+   health check `/api/health`) y empieza a construir solo.
+4. **Settings → Volumes → Add Volume** (o clic derecho sobre el servicio →
+   *Attach Volume*), tamaño 1 GB, **Mount path: `/data`**. Sin este paso la
+   base SQLite se pierde en cada redeploy.
+5. **Variables** (pestaña *Variables* → *New Variable*):
+
+   | Variable | Valor |
+   |---|---|
+   | `DB_PATH` | `/data/smartvolt.db` |
+   | `SEED_DEMO` | `true` |
+
+   `PORT` lo inyecta Railway automáticamente y el backend ya lo lee con
+   `process.env.PORT`; no hay que crearla.
+6. **Settings → Networking → Generate Domain** para obtener la URL pública
+   `https://ms-smartvolt-production.up.railway.app` (Railway agrega sufijos).
+7. Abrir `https://TU-URL/api/health` → `{"status":"ok"}` y
+   `https://TU-URL/api/faenas/FAENA-DEMO-01` → la faena sembrada.
+
+Notas específicas de Railway:
+- El volumen y los servicios los cobra por uso (plan Hobby, ~5 USD/mes); la
+  prueba inicial de 5 USD alcanza para varios días de demo.
+- Si el contenedor arranca pero responde 502, revisar *Deploy Logs*: casi
+  siempre es el volumen montado en otra ruta (debe ser exactamente `/data`).
+- El `ENTRYPOINT` de la imagen ajusta el dueño de `/data` antes de bajar
+  privilegios, así que el volumen puede llegar como `root` sin romper SQLite.
+- Cada `git push` a `aaaa` redespliega automáticamente (solo se vigilan
+  `backend/**` y `railway.json` por los `watchPatterns`).
 
 ## 5. Vercel: por qué no
 
