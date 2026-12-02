@@ -5,6 +5,7 @@
 build/
 .DS_Store
 
-# Base SQLite local del backend
-/backend/data/
-
+# Base SQLite local del backend Java
+/backend-java/data/
+/backend-java/build/
+/.gradle/

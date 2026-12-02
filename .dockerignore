@@ -1,4 +1,3 @@
-# El contenedor sólo necesita backend/package.json y backend/src.
 .git
 .gitignore
 .gradle
@@ -9,8 +8,9 @@ app
 room_v2
 room_v3
 docs
-backend/data
-backend/node_modules
+backend-java/build
+backend-java/.gradle
+backend-java/data
 **/*.db
 **/*.db-shm
 **/*.db-wal
