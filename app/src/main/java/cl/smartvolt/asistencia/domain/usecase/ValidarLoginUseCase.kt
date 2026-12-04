@@ -19,15 +19,15 @@ data class ErroresLogin(
 class ValidarLoginUseCase @Inject constructor() {
 
     companion object {
-        /** Códigos aceptados: OP-0001, CAP-0001, ADM-0001 (2 o 3 letras, guion y 4 dígitos). */
-        val FORMATO_CODIGO = Regex("^[A-Za-z]{2,3}-\\d{4}$")
+        /** Acepta el código antiguo (OP-0001), un correo o un nombre de usuario (cristopher). */
+        val FORMATO_CODIGO = Regex("^([A-Za-z]{2,3}-\\d{4}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|[A-Za-z0-9._-]{3,30})$")
 
         const val LARGO_PIN = 4
     }
 
     fun validarCodigo(codigo: String): String? = when {
-        codigo.isBlank() -> "Ingresa tu código de usuario"
-        !FORMATO_CODIGO.matches(codigo.trim()) -> "Formato esperado: OP-0001, CAP-0001 o ADM-0001"
+        codigo.isBlank() -> "Ingresa tu correo o usuario"
+        !FORMATO_CODIGO.matches(codigo.trim()) -> "Ingresa un correo o usuario válido (mínimo 3 caracteres)"
         else -> null
     }
 
