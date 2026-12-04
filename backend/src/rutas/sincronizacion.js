@@ -12,7 +12,7 @@
 // Si mañana cambia el contrato de la app, solo se modifica este archivo.
 // ---------------------------------------------------------------------------
 
-import { db, filaAFaena } from '../db.js';
+import { db, filaAFaena, filaAUsuario, filaAFrente, filaABeacon } from '../db.js';
 import { ErrorHttp } from '../http.js';
 
 /**
@@ -36,8 +36,13 @@ export function enviarLote(cuerpo) {
   const insertar = db.prepare(`
     INSERT INTO asistencias
       (id, worker_id, site_id, timestamp_millis, type, latitude, longitude,
-       accuracy_meters, beacon_id, rssi, mock_signal, sync_state)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       accuracy_meters, beacon_id, rssi, mock_signal, sync_state,
+       estado, motivo, hash_previo, hash, elapsed_realtime_ms)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertarLectura = db.prepare(`
+    INSERT INTO lecturas_ble (marca_id, uuid, rssi_promedio, muestras)
+    VALUES (?, ?, ?, ?)
   `);
 
   const resultados = [];
@@ -61,7 +66,7 @@ export function enviarLote(cuerpo) {
       insertar.run(
         id,
         marca.usuarioId ?? 'DESCONOCIDO',
-        marca.faenaId ?? 'FAENA-DEMO-01',
+        marca.faenaId ?? 'F01',
         Number(marca.timestampUtc ?? Date.now()),
         marca.tipo ?? 'CHECK_IN',
         marca.lat ?? null,
@@ -70,8 +75,18 @@ export function enviarLote(cuerpo) {
         lectura?.uuid ?? null,
         lectura?.rssiPromedio ?? null,
         0,
-        'SYNCED'
+        'SYNCED',
+        marca.estadoCliente ?? 'VALIDA',
+        marca.motivo ?? '',
+        marca.hashPrevio ?? '',
+        marca.hash ?? '',
+        Number(marca.elapsedRealtimeMs ?? 0)
       );
+
+      for (const l of Array.isArray(marca.lecturas) ? marca.lecturas : []) {
+        if (!l?.uuid) continue;
+        insertarLectura.run(id, l.uuid, Number(l.rssiPromedio ?? 0), Number(l.muestras ?? 0));
+      }
 
       resultados.push({ id, aceptada: true, estadoServidor: 'ENVIADA' });
     }
@@ -88,14 +103,15 @@ export function enviarLote(cuerpo) {
 /**
  * GET /api/v1/sincronizacion/configuracion?desde=
  * La app descarga faenas, frentes, beacons y usuarios para operar offline.
- * En este backend solo existe la entidad `faenas`, así que se envía esa lista
- * y los demás arreglos van vacíos (la app funciona igual).
  *
  * `version` sube cuando cambia el perímetro de alguna faena; la app lo usa
  * para decidir si vale la pena volver a sincronizar.
  */
 export function obtenerConfiguracion() {
   const faenas = db.prepare('SELECT * FROM faenas ORDER BY site_id').all();
+  const frentes = db.prepare('SELECT * FROM frentes ORDER BY site_id, id').all();
+  const beacons = db.prepare('SELECT * FROM beacons ORDER BY site_id, uuid').all();
+  const usuarios = db.prepare('SELECT * FROM usuarios WHERE active = 1 ORDER BY site_id, rol, nombre').all();
   const version = faenas.reduce(
     (maximo, fila) => Math.max(maximo, Number(fila.perimeter_version) || 1),
     0
@@ -115,9 +131,9 @@ export function obtenerConfiguracion() {
           radioM: faena.radiusMeters
         };
       }),
-      frentes: [],
-      beacons: [],
-      usuarios: [],
+      frentes: frentes.map(filaAFrente),
+      beacons: beacons.map(filaABeacon),
+      usuarios: usuarios.map(filaAUsuario),
       version
     }
   };

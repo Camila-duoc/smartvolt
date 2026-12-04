@@ -240,16 +240,18 @@ Para compilar la variante de campo:
 gradle :app:assembleCampoDebug
 ```
 
-### Credenciales de demostración
+### Credenciales iniciales
 
-| Rol | Código | PIN |
+| Rol | Correo / usuario | Clave |
 |---|---|---|
-| Operario | `OP-0001` | `1234` |
-| Capataz | `CAP-0001` | `1234` |
-| Supervisor | `SUP-0001` | `1234` |
-| Administración | `ADM-0001` | `1234` |
+| Administración | `camila_cerda@gmail.com` | `1234` |
+| Capataz | `cristopher` | `2468` |
+| Operario | `alisson` | `1357` |
 
-También existen otros usuarios de ejemplo en `app/src/main/assets/seed.json`.
+El administrador puede crear nuevos capataces y operarios desde la pestaña
+**Usuarios** de su panel; el capataz ve a los operarios de su faena en
+**Mi cuadrilla**. Las mismas credenciales se siembran en Room
+(`assets/seed.json`) y en el microservicio (`backend/data/smartvolt.db`).
 
 ## Pruebas
 
@@ -311,8 +313,8 @@ excluye lo que una prueba JVM no puede ejecutar de forma honesta:
 
 ## Limitaciones conocidas
 
-- No hay backend real: en `demo` la API es simulada y en `campo` se espera un servidor en `API_BASE_URL`.
-- La autenticación es de demostración, con PIN fijo `1234`.
+- En `demo` la API es simulada; en `campo` la app usa el microservicio de `backend/` vía `API_BASE_URL`.
+- La autenticación es local: cada usuario tiene su PIN de 4 dígitos (semilla o creado por el administrador).
 - La sesión vive en memoria y no persiste al cerrar la app.
 - La base de datos aún no está cifrada; SQLCipher queda como mejora futura.
 - El reloj de referencia no se ancla a la hora de un servidor.
@@ -349,8 +351,9 @@ Endpoints propios (`http://localhost:8080`):
 | POST | `/api/solicitudes` | Crear solicitud |
 | PATCH | `/api/solicitudes/{approvalId}` | Aprobar / rechazar |
 | POST | `/api/v1/marcas/lote` | Sincronización: lote de marcas offline |
-| GET | `/api/v1/sincronizacion/configuracion` | Sincronización: faenas y versión |
-| POST | `/api/demo/seed` | Datos de demostración |
+| GET | `/api/v1/sincronizacion/configuracion` | Sincronización: faenas, frentes, beacons y usuarios |
+| GET | `/api/usuarios?siteId=` | Usuarios de una faena |
+| POST | `/api/v1/usuarios` | Crear capataz u operario |
 
 ### API externa pública (Retrofit)
 

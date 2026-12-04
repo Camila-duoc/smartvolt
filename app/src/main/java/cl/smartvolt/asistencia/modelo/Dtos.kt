@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 )
 @Serializable data class UsuarioDto(
     val id: String, val rol: String, val faenaId: String, val frenteId: String? = null, val deviceId: String? = null,
+    val nombre: String = "", val pin: String? = null,
 )
 @Serializable data class ConfiguracionDto(
     val faenas: List<FaenaDto> = emptyList(), val frentes: List<FrenteDto> = emptyList(),

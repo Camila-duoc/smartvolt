@@ -64,8 +64,9 @@ class LoginViewModel @Inject constructor(
     /**
      * Valida credenciales y abre la sesión.
      *
-     * El PIN esperado se lee de [PinStore] (almacenamiento local del
-     * dispositivo): si el usuario todavía no lo cambió, se usa [PIN_DEMO].
+     * El PIN esperado se lee del usuario cargado en Room o de [PinStore]
+     * (almacenamiento local del dispositivo): si el usuario todavía no lo
+     * cambió, se usa [PIN_DEMO].
      * Así el cambio de PIN hecho en "Recuperar acceso" tiene efecto real en el
      * login sin necesidad de backend de autenticación en esta demo.
      */
@@ -76,10 +77,13 @@ class LoginViewModel @Inject constructor(
             return@launch
         }
 
-        val u = repo.usuario(id.trim().uppercase())
-        val esperado = u?.let { pinStore.pinDe(it.id) } ?: PIN_DEMO
+        // Los correos y nombres de usuario se guardan en minúsculas.
+        val u = repo.usuario(id.trim().lowercase())
+        val esperado = u?.pin?.takeIf { it.isNotBlank() }
+            ?: u?.let { pinStore.pinDe(it.id) }
+            ?: PIN_DEMO
         if (u == null || pin != esperado) {
-            _ui.value = _ui.value.copy(errorGeneral = "Código o PIN incorrecto")
+            _ui.value = _ui.value.copy(errorGeneral = "Correo/usuario o clave incorrectos")
             return@launch
         }
 

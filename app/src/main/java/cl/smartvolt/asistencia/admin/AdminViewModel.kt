@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import cl.smartvolt.asistencia.data.repository.AttendanceRepository
 import cl.smartvolt.asistencia.modelo.EstadoHoraExtra
 import cl.smartvolt.asistencia.modelo.EstadoMarca
+import cl.smartvolt.asistencia.modelo.Rol
+import cl.smartvolt.asistencia.modelo.UsuarioEntity
 import cl.smartvolt.asistencia.domain.usecase.ExportarMarcasCsv
 import cl.smartvolt.asistencia.domain.usecase.HashMarca
 import cl.smartvolt.asistencia.domain.usecase.MarcaHash
@@ -116,6 +118,52 @@ class AdminViewModel @Inject constructor(
 
     private val _pdf = MutableStateFlow<List<String>?>(null)
     val pdf: StateFlow<List<String>?> = _pdf
+
+    private val _usuarios = MutableStateFlow<List<UsuarioEntity>>(emptyList())
+    val usuarios: StateFlow<List<UsuarioEntity>> = _usuarios
+
+    /** Mensaje de éxito o error de la gestión de usuarios. */
+    private val _mensajeUsuarios = MutableStateFlow<String?>(null)
+    val mensajeUsuarios: StateFlow<String?> = _mensajeUsuarios
+
+    /** Lista los usuarios de la faena del administrador conectado. */
+    fun cargarUsuarios() = viewModelScope.launch {
+        val faena = session.usuario.value?.faenaId ?: return@launch
+        _usuarios.value = repo.usuariosDeFaena(faena).sortedBy { it.nombre.ifBlank { it.id } }
+    }
+
+    /**
+     * Crea un capataz u operario. El identificador puede ser un correo o un
+     * nombre de usuario; la clave es el PIN de 4 dígitos con el que entrará.
+     */
+    fun crearUsuario(id: String, nombre: String, rol: Rol, pin: String) = viewModelScope.launch {
+        val limpio = id.trim().lowercase()
+        val faena = session.usuario.value?.faenaId
+        when {
+            limpio.length < 3 -> _mensajeUsuarios.value = "El correo o usuario debe tener al menos 3 caracteres"
+            nombre.isBlank() -> _mensajeUsuarios.value = "Ingresa el nombre del trabajador"
+            pin.length != 4 || pin.any { !it.isDigit() } -> _mensajeUsuarios.value = "La clave debe tener 4 dígitos"
+            faena == null -> _mensajeUsuarios.value = "No hay una faena asociada a tu sesión"
+            else -> {
+                val creado = repo.crearUsuario(
+                    UsuarioEntity(
+                        id = limpio, rol = rol, faenaId = faena, frenteId = null,
+                        deviceId = null, nombre = nombre.trim(), pin = pin,
+                    )
+                )
+                _mensajeUsuarios.value = if (creado) {
+                    "Usuario $nombre creado correctamente"
+                } else {
+                    "Ya existe un usuario con ese correo o nombre"
+                }
+                cargarUsuarios()
+            }
+        }
+    }
+
+    fun limpiarMensajeUsuarios() {
+        _mensajeUsuarios.value = null
+    }
 
     /** Carga métricas, alertas e integridad de hashes desde Room. */
     fun cargarMetricas() = viewModelScope.launch {

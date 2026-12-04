@@ -71,11 +71,25 @@ val MIGRACION_3_4: Migration = object : Migration(3, 4) {
     }
 }
 
+/** Migración 4→5: datos visibles del usuario y limpieza de la semilla demo anterior. */
+val MIGRACION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE usuarios ADD COLUMN nombre TEXT NOT NULL DEFAULT ''")
+        database.execSQL("ALTER TABLE usuarios ADD COLUMN pin TEXT")
+        // Elimina los usuarios de demostración y sus marcas; la app vuelve a
+        // sembrar solo los usuarios reales al iniciar sesión.
+        database.execSQL(
+            "DELETE FROM usuarios WHERE id IN ('ADM-0001','CAP-0001','CAP-0002','SUP-0001') OR id LIKE 'OP-%'"
+        )
+        database.execSQL("DELETE FROM marcas WHERE usuarioId NOT IN (SELECT id FROM usuarios)")
+    }
+}
+
 @Database(
     entities = [UsuarioEntity::class, FaenaEntity::class, FrenteEntity::class, BeaconEntity::class,
         MarcaEntity::class, LecturaBleEntity::class, EventoAntifraudeEntity::class, VisacionEntity::class,
         HoraExtraEntity::class, UbicacionCompartidaEntity::class],
-    version = 4, exportSchema = false,
+    version = 5, exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun configDao(): ConfigDao
@@ -88,7 +102,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(context, AppDatabase::class.java, "smartvolt.db")
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }
