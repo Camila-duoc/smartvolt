@@ -31,7 +31,6 @@ import cl.smartvolt.asistencia.ui.view.horasextra.HoraExtraScreen
 import cl.smartvolt.asistencia.ui.view.auth.LoginScreen
 import cl.smartvolt.asistencia.ui.view.general.MapaScreen
 import cl.smartvolt.asistencia.ui.view.horasextra.MisHorasExtraScreen
-import cl.smartvolt.asistencia.ui.view.auth.RegisterView
 import cl.smartvolt.asistencia.ui.view.auth.RecuperarScreen
 import cl.smartvolt.asistencia.ui.view.profile.EditProfileView
 import cl.smartvolt.asistencia.ui.view.settings.SettingsView
@@ -90,7 +89,6 @@ fun AppNav() {
                             }
                             nav.navigate(destino) { popUpTo("login") { inclusive = true } }
                         },
-                        onNavigateToRegister = { nav.navigate("register") },
                         onNavigateToRecover = { nav.navigate("recuperar") }
                     )
                 }
@@ -98,15 +96,6 @@ fun AppNav() {
                 // Recuperación de PIN: el usuario fija un PIN nuevo con su código.
                 composable("recuperar") {
                     RecuperarScreen(onVolver = { nav.popBackStack() })
-                }
-
-                composable("register") {
-                    RegisterView(
-                        onNavigateToLogin = { nav.popBackStack() },
-                        onRegisterSubmit = { _, _, _, _, _ ->
-                            nav.popBackStack()
-                        }
-                    )
                 }
 
                 // --- FLUJOS POR ROL ---

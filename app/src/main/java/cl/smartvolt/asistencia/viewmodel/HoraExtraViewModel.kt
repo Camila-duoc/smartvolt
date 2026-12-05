@@ -72,6 +72,8 @@ class HoraExtraViewModel @Inject constructor(
         horas: Double,
         motivo: String
     ) = viewModelScope.launch {
+        // Ignora dobles toques mientras la solicitud anterior sigue en curso.
+        if (_ui.value.cargando) return@launch
         _ui.value = _ui.value.copy(cargando = true, error = null, exito = false)
         try {
             val usuarioId = session.usuario.value?.id.orEmpty()

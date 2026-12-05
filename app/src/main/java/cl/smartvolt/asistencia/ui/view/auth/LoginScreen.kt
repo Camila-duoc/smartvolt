@@ -62,12 +62,11 @@ import cl.smartvolt.asistencia.viewmodel.LoginViewModel
 @Composable
 fun LoginScreen(
     onLogin: (Rol) -> Unit,
-    onNavigateToRegister: () -> Unit = {},
     onNavigateToRecover: () -> Unit = {},
     vm: LoginViewModel = hiltViewModel()
 ) {
-    var id by rememberSaveable { mutableStateOf("OP-0001") }
-    var pin by rememberSaveable { mutableStateOf("1234") }
+    var id by rememberSaveable { mutableStateOf("") }
+    var pin by rememberSaveable { mutableStateOf("") }
     var intentoEnvio by rememberSaveable { mutableStateOf(false) }
     var tocadoId by rememberSaveable { mutableStateOf(false) }
     var tocadoPin by rememberSaveable { mutableStateOf(false) }
@@ -120,7 +119,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Smart-Volt Asistencia · Datos ficticios",
+                text = "Smart-Volt Asistencia · Control de asistencia en faena",
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -132,12 +131,12 @@ fun LoginScreen(
             OutlinedTextField(
                 value = id,
                 onValueChange = {
-                    id = it.uppercase()
+                    id = it
                     tocadoId = true
                     vm.limpiarError()
                 },
-                label = { Text("Código de usuario") },
-                placeholder = { Text("OP-0001, CAP-0001, SUP-0001 o ADM-0001") },
+                label = { Text("Correo o usuario") },
+                placeholder = { Text("camila_cerda@gmail.com o cristopher") },
                 leadingIcon = {
                     Icon(Icons.Default.Badge, contentDescription = null)
                 },
@@ -268,28 +267,16 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Recuperación de acceso: permite fijar un PIN nuevo con el código
-            // de usuario (ver RecuperarScreen / RecuperarViewModel).
+            // Único acceso secundario: recuperar el PIN. Las cuentas las crea
+            // el administrador desde su panel, por eso no hay registro público.
             TextButton(
                 onClick = { onNavigateToRecover() }
             ) {
                 Text(
-                    text = "¿Olvidaste tu PIN?",
+                    text = "Recuperar clave",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.secondary
-                )
-            }
-
-            // Enlace listo para conectar la pantalla de Registro cuando la migres
-            TextButton (
-                onClick = { onNavigateToRegister() }
-            ) {
-                Text(
-                    text = "¿No tienes cuenta? Regístrate",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.tertiary
                 )
             }
         }
