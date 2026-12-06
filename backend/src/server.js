@@ -17,17 +17,18 @@
 //   PATCH  /api/solicitudes/:approvalId
 //   POST   /api/v1/marcas/lote                       (sincronización de la app)
 //   GET    /api/v1/sincronizacion/configuracion      (sincronización de la app)
-//   POST   /api/demo/seed
+//   GET    /api/usuarios?siteId=
+//   POST   /api/v1/usuarios
 // ---------------------------------------------------------------------------
 
 import http from 'node:http';
 import { aplicarCors, enviarJson, enviarSinContenido, leerJson, ErrorHttp } from './http.js';
-import { sembrarDemo } from './seed.js';
+import { limpiarDatosDemo, sembrarUsuarios } from './seed.js';
 import { obtenerSalud } from './rutas/salud.js';
 import { obtenerFaena, guardarFaena } from './rutas/faenas.js';
 import { listarAsistencias, crearAsistencia } from './rutas/asistencias.js';
 import { listarSolicitudes, crearSolicitud, decidirSolicitud } from './rutas/solicitudes.js';
-import { sembrarDatosDemo } from './rutas/demo.js';
+import { listarUsuarios, crearUsuario } from './rutas/usuarios.js';
 import { enviarLote, obtenerConfiguracion } from './rutas/sincronizacion.js';
 
 const PUERTO = Number(process.env.PORT || 8080);
@@ -95,9 +96,16 @@ async function despachar(req) {
     return obtenerConfiguracion();
   }
 
-  // --- Datos demo --------------------------------------------------------
-  if (metodo === 'POST' && partes[1] === 'demo' && partes[2] === 'seed') {
-    return sembrarDatosDemo();
+  // --- Usuarios ----------------------------------------------------------
+  if (partes[1] === 'usuarios' && partes.length === 2) {
+    if (metodo === 'GET') {
+      return listarUsuarios({ siteId: url.searchParams.get('siteId') });
+    }
+    if (metodo === 'POST') return crearUsuario(await leerJson(req));
+  }
+
+  if (metodo === 'POST' && partes[1] === 'v1' && partes[2] === 'usuarios' && partes.length === 3) {
+    return crearUsuario(await leerJson(req));
   }
 
   throw new ErrorHttp(404, `Ruta no encontrada: ${metodo} ${url.pathname}`);
@@ -128,11 +136,10 @@ const servidor = http.createServer(async (req, res) => {
 servidor.listen(PUERTO, () => {
   console.log(`SmartVolt API escuchando en http://localhost:${PUERTO}`);
 
-  // SEED_DEMO=true deja datos listos al arrancar (útil en la nube/demo).
-  if (process.env.SEED_DEMO === 'true') {
-    const resultado = sembrarDemo();
-    console.log(`Datos demo cargados: ${resultado.asistencias} asistencias, ${resultado.solicitudes} solicitudes`);
-  }
+  // Datos base reales: limpia la antigua demo y asegura usuarios iniciales.
+  limpiarDatosDemo();
+  const total = sembrarUsuarios();
+  console.log(`Usuarios disponibles en la base: ${total}`);
 });
 
 // Cierre ordenado: Docker manda SIGTERM al detener el contenedor.

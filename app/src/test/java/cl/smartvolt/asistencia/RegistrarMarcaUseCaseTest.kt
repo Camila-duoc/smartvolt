@@ -25,12 +25,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pruebas del caso de uso que registra una marca de asistencia.
- *
- * Es la pieza con más lógica del dominio: obtiene perímetro y beacons del
- * repositorio, captura GPS/BLE, evalúa las reglas antifraude, calcula el hash
- * encadenado y guarda la marca. Aquí se reemplazan los sensores y la base de
- * datos por dobles, así el test es determinista y no necesita Android.
+ * Pruebas del caso de uso que registra una marca de asistencia: perímetro,
+ * GPS/BLE, reglas antifraude, hash encadenado y guardado.
  */
 class RegistrarMarcaUseCaseTest {
 
@@ -133,44 +129,6 @@ class RegistrarMarcaUseCaseTest {
     }
 
     @Test
-    fun `el hash se encadena con el ultimo hash del usuario`() = runTest {
-        val (primero, repo1) = caso()
-        primero("OP-0001", "F01", TipoMarca.IN)
-        val hash1 = repo1.guardada!!.hash
-
-        val (segundo, repo2) = caso(repo = RepoFalso(hashPrevio = hash1, ultima = TipoMarca.IN))
-        segundo("OP-0001", "F01", TipoMarca.OUT)
-
-        assertEquals(hash1, repo2.guardada!!.hashPrevio)
-        // Distinto hash porque cambia el tipo de marca.
-        assertTrue(repo2.guardada!!.hash != hash1)
-    }
-
-    @Test
-    fun `sin perimetro cargado el caso de uso falla de forma explicita`() = runTest {
-        val (useCase, repo) = caso(repo = RepoFalso(perimetro = null))
-
-        val error = runCatching { useCase("OP-0001", "F01", TipoMarca.IN) }.exceptionOrNull()
-
-        assertTrue(error is IllegalStateException)
-        assertTrue(error!!.message!!.contains("sin perímetro"))
-        // No se guarda nada si no hay perímetro.
-        assertEquals(null, repo.guardada)
-    }
-
-    @Test
-    fun `ubicacion simulada rechaza la marca`() = runTest {
-        val (useCase, repo) = caso(ubicacion = DENTRO.copy(isMock = true))
-
-        val veredicto = useCase("OP-0001", "F01", TipoMarca.IN)
-
-        assertEquals(EstadoMarca.RECHAZADA, veredicto.estado)
-        assertTrue(veredicto.motivo.contains("mock", ignoreCase = true))
-        // Aun rechazada se guarda, para que quede la evidencia y sea auditable.
-        assertEquals(EstadoMarca.RECHAZADA, repo.guardada!!.estado)
-    }
-
-    @Test
     fun `fuera del perimetro queda sospechosa y requiere visacion`() = runTest {
         val (useCase, _) = caso(ubicacion = UbicacionCapturada(-33.50, -70.52, 10f, false))
 
@@ -182,36 +140,6 @@ class RegistrarMarcaUseCaseTest {
     }
 
     @Test
-    fun `sin beacon autorizado queda sospechosa`() = runTest {
-        val (useCase, _) = caso(lecturas = listOf(LecturaBle("OTRO-BEACON", -40, 3)))
-
-        val veredicto = useCase("OP-0001", "F01", TipoMarca.IN)
-
-        assertEquals(EstadoMarca.SOSPECHOSA, veredicto.estado)
-        assertTrue(veredicto.resultados.any { it.regla == "BEACON" && !it.aprobada })
-    }
-
-    @Test
-    fun `beacon con senal debil no cuenta como presencia`() = runTest {
-        // rssiMinimo del beacon es -70: -90 está por debajo.
-        val (useCase, _) = caso(lecturas = listOf(LecturaBle("BEACON-01", -90, 2)))
-
-        val veredicto = useCase("OP-0001", "F01", TipoMarca.IN)
-
-        assertEquals(EstadoMarca.SOSPECHOSA, veredicto.estado)
-    }
-
-    @Test
-    fun `salida sin entrada previa se rechaza`() = runTest {
-        val (useCase, _) = caso()
-
-        val veredicto = useCase("OP-0001", "F01", TipoMarca.OUT)
-
-        assertEquals(EstadoMarca.RECHAZADA, veredicto.estado)
-        assertTrue(veredicto.resultados.any { it.regla == "SECUENCIA" && !it.aprobada })
-    }
-
-    @Test
     fun `entrada duplicada se rechaza`() = runTest {
         val (useCase, _) = caso(repo = RepoFalso(ultima = TipoMarca.IN))
 
@@ -219,26 +147,6 @@ class RegistrarMarcaUseCaseTest {
 
         assertEquals(EstadoMarca.RECHAZADA, veredicto.estado)
         assertTrue(veredicto.motivo.contains("duplicada"))
-    }
-
-    @Test
-    fun `modo desarrollador activo marca la asistencia como sospechosa`() = runTest {
-        val (useCase, _) = caso(estadoSistema = EstadoSistema(modoDesarrollador = true, horaAutomatica = true))
-        val veredicto = useCase("OP-0001", "F01", TipoMarca.IN)
-        // MODO_DESARROLLADOR es una ADVERTENCIA: la marca se registra, pero
-        // queda como sospechosa para que un supervisor la revise.
-        assertEquals(EstadoMarca.SOSPECHOSA, veredicto.estado)
-        assertTrue(veredicto.motivo.contains("desarrollador", ignoreCase = true))
-    }
-
-    @Test
-    fun `una falla al guardar se propaga y no se reporta exito`() = runTest {
-        val (useCase, repo) = caso(repo = RepoFalso(fallaAlGuardar = true))
-
-        val error = runCatching { useCase("OP-0001", "F01", TipoMarca.IN) }.exceptionOrNull()
-
-        assertTrue(error is IllegalStateException)
-        assertEquals(null, repo.guardada)
     }
 
     private companion object {

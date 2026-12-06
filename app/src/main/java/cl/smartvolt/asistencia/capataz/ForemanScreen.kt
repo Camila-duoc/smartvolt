@@ -74,6 +74,7 @@ private data class ForemanNavItem(val titulo: String, val icono: ImageVector)
 @Composable
 fun ForemanScreen(vm: ForemanViewModel = hiltViewModel()) {
     val filas by vm.filas.collectAsState()
+    val cuadrilla by vm.cuadrilla.collectAsState()
     val nav = LocalNavController.current
     val sospechosasPendientes = filas.count { it.marca.estado == EstadoMarca.SOSPECHOSA && it.visada == null }
     var filtroSeleccionado by rememberSaveable { mutableIntStateOf(0) } // 0: Todas, 1: Por visar, 2: Rechazadas
@@ -192,6 +193,76 @@ fun ForemanScreen(vm: ForemanViewModel = hiltViewModel()) {
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
                         }
+                    }
+                }
+            }
+
+            // --- MI CUADRILLA (usuarios de la faena, con o sin marcas) ---
+            item {
+                Text(
+                    text = "Mi cuadrilla (${cuadrilla.size})",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            if (cuadrilla.isEmpty()) {
+                item {
+                    Text(
+                        text = "Aún no hay operarios asignados a esta faena. El administrador puede crearlos desde su panel.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            items(cuadrilla, key = { "cuadrilla-${it.id}" }) { u ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = (u.nombre.ifBlank { u.id }).take(2).uppercase(),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = u.nombre.ifBlank { u.id },
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = u.id,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = u.rol.name,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }

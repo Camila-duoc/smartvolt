@@ -21,6 +21,7 @@ import javax.inject.Singleton
 interface AttendanceRepository {
     suspend fun usuario(id: String): UsuarioEntity? = TODO("No implementado en este doble de prueba")
     suspend fun usuariosDeFaena(faenaId: String): List<UsuarioEntity> = TODO("No implementado en este doble de prueba")
+    suspend fun crearUsuario(u: UsuarioEntity): Boolean = TODO("No implementado en este doble de prueba")
     suspend fun faena(id: String): FaenaEntity? = TODO("No implementado en este doble de prueba")
     suspend fun perimetro(faenaId: String): Perimetro? = TODO("No implementado en este doble de prueba")
     suspend fun ubicacionCompartida(): UbicacionCompartida? = null
@@ -93,10 +94,29 @@ class RoomAttendanceRepository @Inject constructor(
     private val marcas get() = db.marcaDao()
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
+    private companion object {
+        /** Usuario sembrado en assets/seed.json; si existe, no se vuelve a sembrar. */
+        const val USUARIO_ADMIN_SEMILLA = "camila_cerda@gmail.com"
+    }
+
     // ---------- Lectura local (fuente de verdad: Room) ----------
     override suspend fun usuario(id: String) = config.usuario(id)
 
     override suspend fun usuariosDeFaena(faenaId: String) = config.usuariosDeFaena(faenaId)
+
+    /** Crea un trabajador o capataz en Room y lo replica al servidor si hay red. */
+    override suspend fun crearUsuario(u: UsuarioEntity): Boolean {
+        val id = u.id.trim().lowercase()
+        if (id.isBlank() || config.usuario(id) != null) return false
+        val nuevo = u.copy(id = id, nombre = u.nombre.trim())
+        config.upsertUsuarios(listOf(nuevo))
+        runCatching {
+            api.crearUsuario(
+                UsuarioDto(nuevo.id, nuevo.rol.name, nuevo.faenaId, nuevo.frenteId, nuevo.deviceId, nuevo.nombre, nuevo.pin)
+            )
+        }
+        return true
+    }
 
     override suspend fun faena(id: String) = config.faena(id)
 
@@ -183,16 +203,19 @@ class RoomAttendanceRepository @Inject constructor(
             })
             config.upsertFrentes(c.frentes.map { FrenteEntity(it.id, it.faenaId, it.nombre) })
             config.upsertBeacons(c.beacons.map { BeaconEntity(it.uuid.uppercase(), it.major, it.minor, it.faenaId, it.frenteId, it.rssiMinimo) })
-            config.upsertUsuarios(c.usuarios.map { UsuarioEntity(it.id, Rol.valueOf(it.rol), it.faenaId, it.frenteId, it.deviceId) })
+            config.upsertUsuarios(c.usuarios.map {
+                UsuarioEntity(it.id.lowercase(), Rol.valueOf(it.rol), it.faenaId, it.frenteId, it.deviceId, it.nombre, it.pin)
+            })
         }
     }
 
     // ---------- Datos sintéticos (MVP académico) ----------
-    /** Carga assets/seed.json la primera vez, para operar sin backend. */
+    /** Carga assets/seed.json la primera vez o tras la limpieza de datos demo. */
     override suspend fun cargarSemillaSiVacio() {
-        if (config.contarFaenas() > 0) return
+        if (config.usuario(USUARIO_ADMIN_SEMILLA) != null) return
         val seed = context.assets.open("seed.json").bufferedReader().use { json.decodeFromString<SeedDto>(it.readText()) }
         aplicarConfiguracion(ConfiguracionDto(seed.faenas, seed.frentes, seed.beacons, seed.usuarios))
+        if (seed.marcas.isEmpty()) return
         val faenaDe = seed.usuarios.associate { it.id to it.faenaId }
         marcas.insertMarcas(seed.marcas.map {
             MarcaEntity(
