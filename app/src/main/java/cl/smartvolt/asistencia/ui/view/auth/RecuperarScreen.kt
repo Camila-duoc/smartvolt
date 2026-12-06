@@ -106,7 +106,7 @@ fun RecuperarScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Escribe tu código de usuario y define un PIN nuevo.",
+                text = "Escribe tu correo o nombre de usuario y define un PIN nuevo.",
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
@@ -114,12 +114,12 @@ fun RecuperarScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // --- Código de usuario -------------------------------------------
+            // --- Correo o usuario -------------------------------------------
             OutlinedTextField(
                 value = ui.codigo,
                 onValueChange = vm::cambiarCodigo,
-                label = { Text("Código de usuario") },
-                placeholder = { Text("OP-0001") },
+                label = { Text("Correo o usuario") },
+                placeholder = { Text("ej. juan.perez@gmail.com") },
                 leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
                 singleLine = true,
                 isError = ui.codigoError != null,

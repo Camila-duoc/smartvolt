@@ -22,6 +22,7 @@ interface AttendanceRepository {
     suspend fun usuario(id: String): UsuarioEntity? = TODO("No implementado en este doble de prueba")
     suspend fun usuariosDeFaena(faenaId: String): List<UsuarioEntity> = TODO("No implementado en este doble de prueba")
     suspend fun crearUsuario(u: UsuarioEntity): Boolean = TODO("No implementado en este doble de prueba")
+    suspend fun asignarCapataz(operarioId: String, capatazId: String?): Boolean = TODO("No implementado en este doble de prueba")
     suspend fun faena(id: String): FaenaEntity? = TODO("No implementado en este doble de prueba")
     suspend fun perimetro(faenaId: String): Perimetro? = TODO("No implementado en este doble de prueba")
     suspend fun ubicacionCompartida(): UbicacionCompartida? = null
@@ -108,14 +109,49 @@ class RoomAttendanceRepository @Inject constructor(
     override suspend fun crearUsuario(u: UsuarioEntity): Boolean {
         val id = u.id.trim().lowercase()
         if (id.isBlank() || config.usuario(id) != null) return false
-        val nuevo = u.copy(id = id, nombre = u.nombre.trim())
+        val codigo = u.codigo ?: siguienteCodigoLocal(u.rol)
+        val nuevo = u.copy(id = id, nombre = u.nombre.trim(), codigo = codigo)
         config.upsertUsuarios(listOf(nuevo))
         runCatching {
-            api.crearUsuario(
-                UsuarioDto(nuevo.id, nuevo.rol.name, nuevo.faenaId, nuevo.frenteId, nuevo.deviceId, nuevo.nombre, nuevo.pin)
+            val remoto = api.crearUsuario(
+                UsuarioDto(
+                    nuevo.id, nuevo.rol.name, nuevo.faenaId, nuevo.frenteId, nuevo.deviceId,
+                    nuevo.nombre, nuevo.pin, nuevo.codigo, nuevo.capatazId
+                )
             )
+            // El servidor es la fuente de verdad del código secuencial.
+            config.upsertUsuarios(listOf(nuevo.copy(codigo = remoto.codigo ?: nuevo.codigo)))
         }
         return true
+    }
+
+    /**
+     * Asigna (o quita, con [capatazId] null) el capataz de un operario.
+     * Primero actualiza Room para que se vea al instante y luego replica al
+     * servidor si hay red.
+     */
+    override suspend fun asignarCapataz(operarioId: String, capatazId: String?): Boolean {
+        val operario = config.usuario(operarioId) ?: return false
+        if (operario.rol != Rol.OPERARIO) return false
+        config.asignarCapataz(operarioId, capatazId)
+        runCatching { api.asignarCapataz(operarioId, AsignacionCapatazDto(capatazId)) }
+        return true
+    }
+
+    /** Código provisional mientras el servidor asigna el definitivo. */
+    private suspend fun siguienteCodigoLocal(rol: Rol): String {
+        val prefijo = when (rol) {
+            Rol.ADMIN -> "ADM"
+            Rol.CAPATAZ -> "CAP"
+            Rol.SUPERVISOR -> "SUP"
+            Rol.OPERARIO -> "OP"
+        }
+        val maximo = config.todosUsuarios()
+            .mapNotNull { it.codigo }
+            .filter { it.startsWith("$prefijo-") }
+            .mapNotNull { it.substringAfter('-').toIntOrNull() }
+            .maxOrNull() ?: 0
+        return "$prefijo-${(maximo + 1).toString().padStart(4, '0')}"
     }
 
     override suspend fun faena(id: String) = config.faena(id)
@@ -204,7 +240,10 @@ class RoomAttendanceRepository @Inject constructor(
             config.upsertFrentes(c.frentes.map { FrenteEntity(it.id, it.faenaId, it.nombre) })
             config.upsertBeacons(c.beacons.map { BeaconEntity(it.uuid.uppercase(), it.major, it.minor, it.faenaId, it.frenteId, it.rssiMinimo) })
             config.upsertUsuarios(c.usuarios.map {
-                UsuarioEntity(it.id.lowercase(), Rol.valueOf(it.rol), it.faenaId, it.frenteId, it.deviceId, it.nombre, it.pin)
+                UsuarioEntity(
+                    it.id.lowercase(), Rol.valueOf(it.rol), it.faenaId, it.frenteId,
+                    it.deviceId, it.nombre, it.pin, it.codigo, it.capatazId
+                )
             })
         }
     }

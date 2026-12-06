@@ -11,6 +11,7 @@ docs
 backend-java/build
 backend-java/.gradle
 backend-java/data
+backend/data
 **/*.db
 **/*.db-shm
 **/*.db-wal

@@ -97,12 +97,18 @@ db.exec(`
     ON solicitudes_horas_extra (worker_id, created_at_millis DESC);
 
   -- Usuarios reales del sistema (admin, capataces y operarios).
+  -- 'id' es el correo/usuario con el que se inicia sesión.
+  -- 'codigo' es el ID secuencial legible (ADM-0001, CAP-0001, OP-0001...) que
+  -- solo se usa para mostrar/guardar; nunca para autenticarse.
+  -- 'capataz_id' guarda el 'id' del capataz al que está asignado un operario.
   CREATE TABLE IF NOT EXISTS usuarios (
     id                 TEXT PRIMARY KEY,
+    codigo             TEXT,
     nombre             TEXT NOT NULL DEFAULT '',
     rol                TEXT NOT NULL,
     site_id            TEXT NOT NULL,
     frente_id          TEXT,
+    capataz_id         TEXT,
     device_id          TEXT,
     pin                TEXT NOT NULL DEFAULT '1234',
     active             INTEGER NOT NULL DEFAULT 1,
@@ -146,6 +152,81 @@ export function asegurarColumnasAsistencias() {
 }
 
 asegurarColumnasAsistencias();
+
+// ---------------------------------------------------------------------------
+// Usuarios: columnas nuevas para instalaciones que vienen de una versión
+// anterior (la tabla ya existía sin `codigo` ni `capataz_id`).
+// ---------------------------------------------------------------------------
+export function asegurarColumnasUsuarios() {
+  const columnas = new Set(db.prepare('PRAGMA table_info(usuarios)').all().map((c) => c.name));
+  const faltantes = [
+    ['codigo', 'TEXT'],
+    ['capataz_id', 'TEXT']
+  ];
+  for (const [nombre, tipo] of faltantes) {
+    if (!columnas.has(nombre)) {
+      db.exec(`ALTER TABLE usuarios ADD COLUMN ${nombre} ${tipo}`);
+    }
+  }
+  // El código secuencial debe ser único. SQLite permite varios NULL, así que
+  // la restricción no molesta a los registros antiguos que aún no lo tengan.
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_codigo ON usuarios (codigo)');
+}
+
+asegurarColumnasUsuarios();
+
+/** Prefijo legible del código según el rol. */
+const PREFIJOS_ROL = {
+  ADMIN: 'ADM',
+  CAPATAZ: 'CAP',
+  SUPERVISOR: 'SUP',
+  OPERARIO: 'OP'
+};
+
+export function prefijoRol(rol) {
+  return PREFIJOS_ROL[String(rol ?? '').toUpperCase()] ?? 'USR';
+}
+
+/**
+ * Calcula el siguiente código secuencial para un rol: OP-0001, OP-0002, ...
+ * Se basa en el máximo código existente con ese prefijo, así que no se repite
+ * aunque se hayan borrado usuarios intermedios.
+ */
+export function siguienteCodigo(rol) {
+  const prefijo = prefijoRol(rol);
+  const filas = db
+    .prepare("SELECT codigo FROM usuarios WHERE codigo LIKE ?")
+    .all(`${prefijo}-%`);
+
+  let maximo = 0;
+  for (const fila of filas) {
+    const numero = Number.parseInt(String(fila.codigo).slice(prefijo.length + 1), 10);
+    if (Number.isInteger(numero) && numero > maximo) maximo = numero;
+  }
+  return `${prefijo}-${String(maximo + 1).padStart(4, '0')}`;
+}
+
+/** Rellena el código de los usuarios antiguos que todavía no lo tienen. */
+export function asegurarCodigosUsuarios() {
+  const pendientes = db
+    .prepare("SELECT id, rol FROM usuarios WHERE codigo IS NULL OR codigo = '' ORDER BY created_at_millis, id")
+    .all();
+  if (pendientes.length === 0) return;
+
+  const actualizar = db.prepare('UPDATE usuarios SET codigo = ? WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    for (const usuario of pendientes) {
+      actualizar.run(siguienteCodigo(usuario.rol), usuario.id);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+asegurarCodigosUsuarios();
 
 // La app necesita una faena para poder marcar asistencia; si la base está
 // vacía creamos la faena base. Es idempotente.
@@ -232,10 +313,12 @@ export function filaASolicitud(fila) {
 export function filaAUsuario(fila) {
   return {
     id: fila.id,
+    codigo: fila.codigo,
     nombre: fila.nombre,
     rol: fila.rol,
     faenaId: fila.site_id,
     frenteId: fila.frente_id,
+    capatazId: fila.capataz_id ?? null,
     deviceId: fila.device_id,
     pin: fila.pin,
     active: fila.active === 1

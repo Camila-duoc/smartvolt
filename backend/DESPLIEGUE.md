@@ -14,18 +14,14 @@ node src/server.js
 
 API: `http://localhost:8080` · Base: `backend/data/smartvolt.db`.
 
-Para datos demo:
-
-```powershell
-$env:SEED_DEMO = 'true'
-node src/server.js
-```
+El backend crea las tablas, la faena `F01` y los usuarios base (`ADM-0001`,
+`CAP-0001`, `OP-0001`) en cada arranque, sin duplicarlos.
 
 Prueba:
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/api/health
-Invoke-RestMethod -Method Post http://localhost:8080/api/demo/seed
+Invoke-RestMethod http://localhost:8080/api/usuarios?siteId=F01
 Invoke-RestMethod http://localhost:8080/api/asistencias
 ```
 
@@ -47,17 +43,17 @@ Si el daemon está apagado verás `failed to connect to the docker API`.
 
 ## 3. Render (`render.yaml`)
 
-1. Subir el repositorio a GitHub (rama `aaaa`).
+1. Subir el repositorio a GitHub (rama `SmartVolt_definitivo`).
 2. Entrar a <https://dashboard.render.com> con la cuenta de GitHub.
 3. **New + → Blueprint** → elegir el repositorio `Camila-duoc/smartvolt` y la
-   rama `aaaa`. Render detecta `render.yaml` y muestra el servicio
+   rama `SmartVolt_definitivo`. Render detecta `render.yaml` y muestra el servicio
    `ms-smartvolt` (Docker `backend/Dockerfile`, health check `/api/health`,
    disco `ms-smartvolt-data` en `/data`).
 4. **Apply** y esperar el primer build (5-10 min: instala Node y copia el código).
 5. Copiar la URL pública, con la forma `https://ms-smartvolt.onrender.com`
    (Render agrega un sufijo solo si el nombre ya está ocupado).
 6. Comprobar en el navegador `https://TU-URL/api/health` → `{"status":"ok"}` y
-   `https://TU-URL/api/faenas/FAENA-DEMO-01` → la faena sembrada.
+   `https://TU-URL/api/faenas/F01` → la faena sembrada.
 
 Notas:
 - Si el repositorio no aparece en la lista al crear el Blueprint, la GitHub App
@@ -65,11 +61,11 @@ Notas:
   Configure account** → marcar `Camila-duoc/smartvolt` → guardar y volver a
   intentar. Es el motivo más común de "no me deja seleccionar el repositorio".
 - El disco persistente requiere plan pago (`starter`). En plan gratuito se
-  puede quitar el bloque `disk:` y dejar `SEED_DEMO=true`: la API funciona
-  igual, pero los datos se reinician en cada deploy o reinicio por inactividad.
+  puede quitar el bloque `disk:`: la API funciona igual, pero los datos se
+  reinician en cada deploy o reinicio por inactividad.
 - El puerto lo inyecta Render en `PORT`; el backend ya lo lee.
-- `SEED_DEMO=true` solo inserta datos si la base está vacía, así que es seguro
-  dejarlo activo entre despliegues.
+- La siembra de faena y usuarios base es idempotente, así que es seguro dejarla
+  activa entre despliegues.
 - Render sirve HTTPS por defecto, que es lo que exige Android para tráfico no
   local (sin `usesCleartextTraffic`).
 
@@ -81,7 +77,8 @@ registry: lee el repositorio y el `railway.json` de la raíz.
 1. Entrar a <https://railway.app> e iniciar sesión con GitHub.
 2. **New Project → Deploy from GitHub repo** → autorizar la GitHub App si la
    pide (es el mismo permiso que Render: sin eso el repo no aparece) →
-   elegir `Camila-duoc/smartvolt` y la rama `aaaa`.
+   elegir `Camila-duoc/smartvolt` y la rama conectada (en este repo,
+   `SmartVolt_definitivo`).
 3. Dejar el **Root Directory VACÍO** (raíz del repo). Si se pone `backend`, el
    `dockerfilePath` deja de calzar y el build falla. Railway detecta
    `railway.json` (`builder: DOCKERFILE`, `dockerfilePath: backend/Dockerfile`,
@@ -94,14 +91,13 @@ registry: lee el repositorio y el `railway.json` de la raíz.
    | Variable | Valor |
    |---|---|
    | `DB_PATH` | `/data/smartvolt.db` |
-   | `SEED_DEMO` | `true` |
 
    `PORT` lo inyecta Railway automáticamente y el backend ya lo lee con
    `process.env.PORT`; no hay que crearla.
 6. **Settings → Networking → Generate Domain** para obtener la URL pública
-   `https://ms-smartvolt-production.up.railway.app` (Railway agrega sufijos).
+   `https://ms-smartvolt-production-7ba1a950.up.railway.app` (Railway agrega sufijos).
 7. Abrir `https://TU-URL/api/health` → `{"status":"ok"}` y
-   `https://TU-URL/api/faenas/FAENA-DEMO-01` → la faena sembrada.
+   `https://TU-URL/api/usuarios?siteId=F01` → los usuarios con su `codigo`.
 
 Notas específicas de Railway:
 - **No poner `VOLUME ["/data"]` en el Dockerfile**: Railway lo rechaza en la

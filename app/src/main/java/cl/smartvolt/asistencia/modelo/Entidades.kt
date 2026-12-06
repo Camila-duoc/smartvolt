@@ -8,10 +8,12 @@ import cl.smartvolt.asistencia.modelo.*
 
 @Entity(tableName = "usuarios")
 data class UsuarioEntity(
-    @PrimaryKey val id: String,          // correo o nombre de usuario (ej. cristopher)
+    @PrimaryKey val id: String,          // correo o nombre de usuario (login)
     val rol: Rol, val faenaId: String, val frenteId: String?, val deviceId: String?,
     val nombre: String = "",             // nombre visible; vacío en registros antiguos
     val pin: String? = null,             // clave de 4 dígitos; null si usa PinStore
+    val codigo: String? = null,          // ID secuencial (OP-0001...), solo informativo
+    val capatazId: String? = null,       // capataz asignado (solo operarios)
 )
 
 @Entity(tableName = "faenas")

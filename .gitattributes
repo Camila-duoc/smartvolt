@@ -2,6 +2,8 @@
 # Sin esto, core.autocrlf en Windows convierte el Dockerfile y el entrypoint a
 # CRLF, y Docker falla con "unknown instruction" o "/bin/sh^M: bad interpreter".
 backend/Dockerfile text eol=lf
+backend-java/Dockerfile text eol=lf
+backend-java/gradlew text eol=lf
 *.sh text eol=lf
 docker-compose.yml text eol=lf
 render.yaml text eol=lf

@@ -18,6 +18,7 @@
   "usuarios": [
     {
       "id": "camila_cerda@gmail.com",
+      "codigo": "ADM-0001",
       "rol": "ADMIN",
       "faenaId": "F01",
       "frenteId": "F01-A",
@@ -27,6 +28,7 @@
     },
     {
       "id": "cristopher",
+      "codigo": "CAP-0001",
       "rol": "CAPATAZ",
       "faenaId": "F01",
       "frenteId": "F01-A",
@@ -36,9 +38,11 @@
     },
     {
       "id": "alisson",
+      "codigo": "OP-0001",
       "rol": "OPERARIO",
       "faenaId": "F01",
       "frenteId": "F01-A",
+      "capatazId": "cristopher",
       "deviceId": "DEV-OPERARIO",
       "nombre": "Alisson",
       "pin": "1357"

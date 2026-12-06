@@ -269,6 +269,58 @@ export const especificacionOpenAPI = {
       }
     },
 
+    '/api/usuarios/{id}': {
+      get: {
+        tags: ['Usuarios'],
+        summary: 'Obtener un usuario por su correo o usuario',
+        operationId: 'obtenerUsuario',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            description: 'Correo o nombre de usuario',
+            schema: { type: 'string', example: 'alisson' }
+          }
+        ],
+        responses: {
+          200: {
+            description: 'Usuario encontrado',
+            content: json(referencia('Usuario'))
+          },
+          404: respuesta('NoEncontrado')
+        }
+      },
+      patch: {
+        tags: ['Usuarios'],
+        summary: 'Editar un usuario o asignarlo a un capataz',
+        description:
+          'El administrador asigna un operario a un capataz enviando `capatazId`. Para quitar la asignación se envía `capatazId: null`.',
+        operationId: 'actualizarUsuario',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            description: 'Correo o nombre de usuario del operario',
+            schema: { type: 'string', example: 'alisson' }
+          }
+        ],
+        requestBody: {
+          required: true,
+          content: json(referencia('UsuarioUpdateInput'))
+        },
+        responses: {
+          200: {
+            description: 'Usuario actualizado',
+            content: json(referencia('Usuario'))
+          },
+          400: respuesta('SolicitudInvalida'),
+          404: respuesta('NoEncontrado')
+        }
+      }
+    },
+
     '/api/v1/usuarios': {
       post: {
         tags: ['Usuarios'],
@@ -287,6 +339,35 @@ export const especificacionOpenAPI = {
           },
           400: respuesta('SolicitudInvalida'),
           409: respuesta('Conflicto')
+        }
+      }
+    },
+
+    '/api/v1/usuarios/{id}': {
+      patch: {
+        tags: ['Usuarios'],
+        summary: 'Editar/asignar capataz (ruta que usa Retrofit)',
+        description: 'Alias de `PATCH /api/usuarios/{id}` para la app Android.',
+        operationId: 'actualizarUsuarioV1',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', example: 'alisson' }
+          }
+        ],
+        requestBody: {
+          required: true,
+          content: json(referencia('UsuarioUpdateInput'))
+        },
+        responses: {
+          200: {
+            description: 'Usuario actualizado',
+            content: json(referencia('Usuario'))
+          },
+          400: respuesta('SolicitudInvalida'),
+          404: respuesta('NoEncontrado')
         }
       }
     },
@@ -505,9 +586,14 @@ export const especificacionOpenAPI = {
 
       Usuario: {
         type: 'object',
-        required: ['id', 'nombre', 'rol', 'faenaId', 'pin'],
+        required: ['id', 'codigo', 'nombre', 'rol', 'faenaId', 'pin'],
         properties: {
-          id: { type: 'string', example: 'alisson' },
+          id: { type: 'string', example: 'alisson', description: 'Correo o usuario para iniciar sesión.' },
+          codigo: {
+            type: 'string',
+            example: 'OP-0001',
+            description: 'ID secuencial generado por el servidor. No se usa para iniciar sesión.'
+          },
           nombre: { type: 'string', example: 'Alisson' },
           rol: {
             type: 'string',
@@ -516,6 +602,12 @@ export const especificacionOpenAPI = {
           },
           faenaId: { type: 'string', example: 'F01' },
           frenteId: { type: 'string', nullable: true, example: 'F01-A' },
+          capatazId: {
+            type: 'string',
+            nullable: true,
+            example: 'cristopher',
+            description: 'Correo/usuario del capataz al que está asignado el operario.'
+          },
           deviceId: { type: 'string', nullable: true, example: 'DEV-OPERARIO' },
           pin: { type: 'string', example: '1357' },
           active: { type: 'boolean', example: true }
@@ -530,7 +622,7 @@ export const especificacionOpenAPI = {
             type: 'string',
             minLength: 3,
             example: 'juan.perez@gmail.com',
-            description: 'Correo o nombre de usuario; se guarda en minúsculas.'
+            description: 'Correo o nombre de usuario; se guarda en minúsculas y sirve para iniciar sesión.'
           },
           nombre: { type: 'string', example: 'Juan Pérez' },
           rol: {
@@ -540,6 +632,12 @@ export const especificacionOpenAPI = {
           },
           faenaId: { type: 'string', example: 'F01' },
           frenteId: { type: 'string', nullable: true, example: 'F01-A' },
+          capatazId: {
+            type: 'string',
+            nullable: true,
+            example: 'cristopher',
+            description: 'Opcional: capataz al que se asigna el operario.'
+          },
           deviceId: { type: 'string', nullable: true, example: 'DEV-OPERARIO' },
           pin: {
             type: 'string',
@@ -547,6 +645,22 @@ export const especificacionOpenAPI = {
             example: '1357',
             description: 'Clave numérica de 4 dígitos.'
           }
+        }
+      },
+
+      UsuarioUpdateInput: {
+        type: 'object',
+        properties: {
+          nombre: { type: 'string', example: 'Alisson Pérez' },
+          frenteId: { type: 'string', nullable: true, example: 'F01-B' },
+          capatazId: {
+            type: 'string',
+            nullable: true,
+            example: 'cristopher',
+            description: 'Asigna el operario a un capataz. `null` quita la asignación.'
+          },
+          pin: { type: 'string', pattern: '^\\d{4}$', example: '1357' },
+          active: { type: 'boolean', example: true }
         }
       },
 

@@ -14,8 +14,10 @@ import kotlinx.serialization.Serializable
 )
 @Serializable data class UsuarioDto(
     val id: String, val rol: String, val faenaId: String, val frenteId: String? = null, val deviceId: String? = null,
-    val nombre: String = "", val pin: String? = null,
+    val nombre: String = "", val pin: String? = null, val codigo: String? = null, val capatazId: String? = null,
 )
+/** Cambios editables de un usuario; el admin lo usa para asignar capataz. */
+@Serializable data class AsignacionCapatazDto(val capatazId: String? = null)
 @Serializable data class ConfiguracionDto(
     val faenas: List<FaenaDto> = emptyList(), val frentes: List<FrenteDto> = emptyList(),
     val beacons: List<BeaconDto> = emptyList(), val usuarios: List<UsuarioDto> = emptyList(),

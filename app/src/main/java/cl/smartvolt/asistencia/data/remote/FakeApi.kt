@@ -1,5 +1,6 @@
 package cl.smartvolt.asistencia.data.remote
 
+import cl.smartvolt.asistencia.modelo.AsignacionCapatazDto
 import cl.smartvolt.asistencia.modelo.ConfiguracionDto
 import cl.smartvolt.asistencia.modelo.LoteRequest
 import cl.smartvolt.asistencia.modelo.LoteResponse
@@ -22,4 +23,7 @@ class FakeApiService : ApiService {
     override suspend fun configuracion(desde: Long?): ConfiguracionDto = ConfiguracionDto()
 
     override suspend fun crearUsuario(usuario: UsuarioDto): UsuarioDto = usuario
+
+    override suspend fun asignarCapataz(id: String, cambios: AsignacionCapatazDto): UsuarioDto =
+        UsuarioDto(id = id, rol = "OPERARIO", faenaId = "F01", capatazId = cambios.capatazId)
 }

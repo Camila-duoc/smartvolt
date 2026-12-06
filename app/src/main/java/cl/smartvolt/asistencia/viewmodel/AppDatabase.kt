@@ -85,11 +85,19 @@ val MIGRACION_4_5: Migration = object : Migration(4, 5) {
     }
 }
 
+/** Migración 5→6: ID secuencial visible y capataz asignado a cada operario. */
+val MIGRACION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE usuarios ADD COLUMN codigo TEXT")
+        database.execSQL("ALTER TABLE usuarios ADD COLUMN capatazId TEXT")
+    }
+}
+
 @Database(
     entities = [UsuarioEntity::class, FaenaEntity::class, FrenteEntity::class, BeaconEntity::class,
         MarcaEntity::class, LecturaBleEntity::class, EventoAntifraudeEntity::class, VisacionEntity::class,
         HoraExtraEntity::class, UbicacionCompartidaEntity::class],
-    version = 5, exportSchema = false,
+    version = 6, exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun configDao(): ConfigDao
@@ -102,7 +110,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(context, AppDatabase::class.java, "smartvolt.db")
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }

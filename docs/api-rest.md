@@ -1,9 +1,12 @@
 # API REST de SmartVolt
 
 Microservicio propio en **Node.js 24 + SQLite** (sin dependencias externas), en `backend/`.
-Se levanta con Docker Compose (o `node src/server.js`) y expone
-la API en el puerto 8080. La app Android consume esta API con Retrofit. El login sigue
-siendo local y el cálculo del reporte se hace en el teléfono.
+Se levanta con Docker Compose (o `node src/server.js`) y expone la API en el puerto 8080.
+La app Android consume esta API con Retrofit; el login sigue siendo local (correo + PIN)
+y el cálculo del reporte se hace en el teléfono.
+
+El **backend Node es el oficial**. `railway.json` y `docker-compose.yml` apuntan a
+`backend/Dockerfile`.
 
 ## Direcciones
 
@@ -12,9 +15,13 @@ siendo local y el cálculo del reporte se hace en el teléfono.
 | Backend en el PC | `http://localhost:8080/` |
 | Emulador Android | `http://10.0.2.2:8080/` |
 | Teléfono en la misma red | `http://IP_DEL_PC:8080/` |
-| Producción | La URL que entrega Render o Railway |
+| Producción (Railway) | `https://ms-smartvolt-production-7ba1a950.up.railway.app/` |
+| Swagger UI (producción) | `https://ms-smartvolt-production-7ba1a950.up.railway.app/docs` |
 
 ## Endpoints
+
+Todas las rutas de datos cuelgan de `/api`. Las URLs de producción son
+`https://ms-smartvolt-production-7ba1a950.up.railway.app/api/...`.
 
 ### Salud
 
@@ -28,16 +35,16 @@ siendo local y el cálculo del reporte se hace en el teléfono.
 
 `GET /api/faenas/{siteId}`
 
-Devuelve la faena o 404 si no existe.
+Devuelve la faena o 404 si no existe. Ejemplo con `siteId = F01`:
 
 ```json
 {
-  "siteId": "FAENA-DEMO-01",
-  "name": "Faena Andes",
-  "address": "Camino a Farellones km 12, Lo Barnechea",
-  "latitude": -33.35,
-  "longitude": -70.52,
-  "radiusMeters": 300,
+  "siteId": "F01",
+  "name": "Faena Costanera Norte",
+  "address": "Costanera Norte, Santiago",
+  "latitude": -33.418,
+  "longitude": -70.605,
+  "radiusMeters": 180,
   "perimeterVersion": 1,
   "active": true
 }
@@ -46,12 +53,12 @@ Devuelve la faena o 404 si no existe.
 `PUT /api/faenas/{siteId}`
 
 Guarda o reemplaza la faena. El cuerpo tiene los mismos campos. Devuelve la faena
-guardada. Si ya existía, el backend conserva o incrementa `perimeterVersion` según
-lo que venga en el cuerpo.
+guardada. La versión del perímetro nunca retrocede: si llega una versión menor,
+se conserva la guardada para no invalidar geocercas ya descargadas.
 
 ### Asistencias
 
-`GET /api/asistencias?siteId=FAENA-DEMO-01&workerId=OP-001`
+`GET /api/asistencias?siteId=F01&workerId=alisson`
 
 Los dos parámetros son opcionales. Sin filtros devuelve todas las marcas, ordenadas
 por `timestampMillis` de mayor a menor.
@@ -60,17 +67,21 @@ por `timestampMillis` de mayor a menor.
 [
   {
     "id": "A-01",
-    "workerId": "OP-001",
-    "siteId": "FAENA-DEMO-01",
+    "workerId": "alisson",
+    "siteId": "F01",
     "timestampMillis": 1793865600000,
-    "type": "CHECK_IN",
-    "latitude": -33.35,
-    "longitude": -70.52,
+    "type": "IN",
+    "latitude": -33.418,
+    "longitude": -70.605,
     "accuracyMeters": 5.0,
     "beaconId": "BEACON-01",
     "rssi": -60,
     "mockSignal": false,
-    "syncState": "SYNCED"
+    "syncState": "SYNCED",
+    "estado": "VALIDA",
+    "motivo": "",
+    "hashPrevio": "GENESIS",
+    "hash": "a1b2..."
   }
 ]
 ```
@@ -81,7 +92,7 @@ Crea una marca. El `id` lo genera la app. Si el id ya existe, responde 409.
 
 ### Solicitudes de horas extra
 
-`GET /api/solicitudes?siteId=FAENA-DEMO-01&workerId=OP-001`
+`GET /api/solicitudes?siteId=F01&workerId=alisson`
 
 Los dos parámetros son opcionales. Devuelve las solicitudes ordenadas por
 `createdAtMillis` de mayor a menor.
@@ -90,13 +101,13 @@ Los dos parámetros son opcionales. Devuelve las solicitudes ordenadas por
 [
   {
     "approvalId": "OT-01",
-    "workerId": "OP-001",
-    "siteId": "FAENA-DEMO-01",
+    "workerId": "alisson",
+    "siteId": "F01",
     "dateMillis": 1793836800000,
     "authorizedStartMillis": 1793901600000,
     "authorizedEndMillis": 1793908800000,
     "approverRole": "ADMIN",
-    "approverId": "ADM-003",
+    "approverId": "camila_cerda@gmail.com",
     "status": "APROBADA",
     "reason": "Apoyo en cierre de turno",
     "decisionNote": "Aprobada",
@@ -114,111 +125,93 @@ Crea una solicitud. El `approvalId` lo genera la app.
 ```json
 {
   "status": "APROBADA",
-  "approverId": "ADM-003",
+  "approverId": "camila_cerda@gmail.com",
   "decisionNote": "Aprobada"
 }
 ```
 
 Estados permitidos: `PENDIENTE`, `APROBADA`, `RECHAZADA`, `CANCELADA`.
 
-### Datos de demostración
+### Usuarios
 
-`POST /api/demo/seed`
+Cada usuario tiene dos identificadores:
 
-Borra las asistencias y solicitudes actuales y carga datos de ejemplo para noviembre
-de 2026. Sirve para probar el registro del mes sin tener que marcar con GPS y baliza.
+- `id`: correo o nombre de usuario. **Es el que se usa para iniciar sesión** (local en la app).
+- `codigo`: ID secuencial generado por el servidor (`ADM-0001`, `CAP-0001`, `OP-0001`,
+  `OP-0002`, ...). Es solo informativo y queda guardado en la base; **no** se usa para login.
+- `capatazId`: correo/usuario del capataz al que está asignado un operario (cuadrilla).
+  `null` si no está asignado.
+
+`GET /api/usuarios?siteId=F01&capatazId=cristopher`
+
+Ambos filtros son opcionales. `capatazId` devuelve la cuadrilla de ese capataz.
+Ejemplo de un usuario:
 
 ```json
-{ "asistencias": 7, "solicitudes": 3 }
+{
+  "id": "alisson",
+  "codigo": "OP-0001",
+  "nombre": "Alisson",
+  "rol": "OPERARIO",
+  "faenaId": "F01",
+  "frenteId": "F01-A",
+  "capatazId": "cristopher",
+  "deviceId": "DEV-OPERARIO",
+  "pin": "1357",
+  "active": true
+}
 ```
 
-## Errores
+`GET /api/usuarios/{id}`
 
-Los errores devuelven un JSON simple:
+Devuelve un usuario por su correo/usuario, o 404.
+
+`POST /api/usuarios`
+
+Crea un capataz u operario. El servidor asigna el `codigo` secuencial; el cliente
+no lo elige. `id` se guarda en minúsculas.
 
 ```json
-{ "error": "La faena no existe" }
+{
+  "id": "juan.perez@gmail.com",
+  "nombre": "Juan Pérez",
+  "rol": "OPERARIO",
+  "faenaId": "F01",
+  "frenteId": "F01-A",
+  "capatazId": "cristopher",
+  "deviceId": "DEV-OPERARIO",
+  "pin": "1357"
+}
 ```
 
-Códigos usados: 400 para datos inválidos, 404 para recurso inexistente, 409 para
-duplicados y 500 para fallos internos.
+`PATCH /api/usuarios/{id}`
 
-## Consumo desde la app Android
+Edita datos del usuario. Es la ruta que usa el administrador para **asignar un
+operario a un capataz**:
 
-La app usa Retrofit 2.11 con Gson. La URL base está en `BuildConfig.API_BASE_URL` y se
-configura con la propiedad Gradle `SMARTVOLT_API_URL` (si no se indica, debug usa
-`http://10.0.2.2:8080/` y release `https://api.smartvolt.invalid/`):
-
-```powershell
-# Por defecto en debug: http://10.0.2.2:8080/
-gradle :app:assembleCampoDebug
-
-# Teléfono físico en la misma red del PC
-gradle :app:assembleCampoDebug -PSMARTVOLT_API_URL=http://192.168.1.36:8080/
-
-# Release contra Render (HTTPS)
-gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://ms-smartvolt.onrender.com/
+```json
+{ "capatazId": "cristopher" }
 ```
 
-El servicio en Render se llama `ms-smartvolt`, así que su URL es
-`https://ms-smartvolt.onrender.com/` (Render agrega un sufijo si el nombre ya está ocupado).
-En debug se permite HTTP local mediante `app/src/debug/AndroidManifest.xml`.
-Para la demo, el manifiesto principal también permite HTTP, así que el APK firmado puede apuntar
-a `http://IP_DEL_PC:8080/`. En producción se recomienda volver a `usesCleartextTraffic=false`.
+Para quitar la asignación:
 
-### Probar contra el backend local
-
-```powershell
-# Opción 1: Docker (construye backend/Dockerfile)
-docker compose up --build -d
-
-# Opción 2: Node directo (requiere Node 22.5+)
-cd backend
-node src/server.js
+```json
+{ "capatazId": null }
 ```
 
-En otra terminal, verificar la salud y sembrar los datos de demostración:
+Solo los `OPERARIO` se pueden asignar a un capataz, y el capataz debe existir,
+tener rol `CAPATAZ` y pertenecer a la misma faena. También se pueden editar
+`nombre`, `frenteId`, `pin` y `active`.
 
-```powershell
-Invoke-RestMethod http://localhost:8080/api/health
-Invoke-RestMethod -Method Post http://localhost:8080/api/demo/seed
-```
+Alias para la app Android (Retrofit): `POST /api/v1/usuarios` y
+`PATCH /api/v1/usuarios/{id}`.
 
-Luego instalar el APK en el emulador:
+### Sincronización de la app Android (Retrofit)
 
-```powershell
-adb install -r app\build\outputs\apk\campo\debug\app-campo-debug.apk
-```
+Endpoints que consume la app desde
+`app/src/main/java/cl/smartvolt/asistencia/data/remote/Api.kt`.
 
-La app abre en `http://10.0.2.2:8080/` y las pantallas muestran indicador de carga, error de
-red y botón de reintento si el backend no responde. Para un teléfono físico se reemplaza la
-URL con la IP del PC y ambos equipos deben estar en la misma red.
-
-### Probar contra la URL publicada
-
-```powershell
-gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://ms-smartvolt.onrender.com/
-```
-
-El APK firmado queda en `app/build/outputs/apk/campo/release/app-campo-release.apk`.
-
-## Base de datos
-
-SQLite, archivo `smartvolt.db`. En Docker queda en el volumen `/data`. Las tablas son:
-
-- `faenas`
-- `asistencias`
-- `solicitudes_horas_extra`
-
-El backend crea las tablas al arrancar y siembra la faena por defecto si no existe.
-Con `SEED_DEMO=true` también carga las marcas y solicitudes de ejemplo.
-
-## Sincronización de la app Android (Retrofit)
-
-Endpoints que consume la app desde `app/src/main/java/cl/smartvolt/asistencia/data/remote/Api.kt`.
-Traducen el modelo offline (marcas guardadas en Room) al modelo del servidor.
-
-### `POST /api/v1/marcas/lote`
+#### `POST /api/v1/marcas/lote`
 
 La app envía las marcas pendientes en un solo request.
 
@@ -228,17 +221,18 @@ La app envía las marcas pendientes en un solo request.
   "marcas": [
     {
       "id": "9f1c-...",
-      "usuarioId": "OP-001",
-      "faenaId": "FAENA-DEMO-01",
-      "tipo": "CHECK_IN",
-      "lat": -33.3501,
-      "lon": -70.5202,
+      "usuarioId": "alisson",
+      "faenaId": "F01",
+      "tipo": "IN",
+      "lat": -33.418,
+      "lon": -70.605,
       "accuracy": 5.0,
       "timestampUtc": 1793836800000,
       "estadoCliente": "VALIDA",
       "motivo": "",
       "hashPrevio": "GENESIS",
       "hash": "a1b2...",
+      "elapsedRealtimeMs": 0,
       "lecturas": [{ "uuid": "BEACON-01", "rssiPromedio": -60, "muestras": 4 }]
     }
   ]
@@ -258,29 +252,138 @@ Respuesta:
 Es **idempotente**: si la marca ya existe (mismo `id`), se responde `aceptada: true`
 en vez de 409, para que un reintento de WorkManager no marque la marca como fallida.
 
-### `GET /api/v1/sincronizacion/configuracion?desde=`
+#### `GET /api/v1/sincronizacion/configuracion?desde=`
 
-La app descarga la configuración para operar offline. En este backend solo existe
-la entidad `faenas`, por lo que `frentes`, `beacons` y `usuarios` viajan vacíos.
+La app descarga faenas, frentes, beacons y usuarios para operar offline. Cada
+usuario incluye `codigo` y `capatazId`.
 
 ```json
 {
   "faenas": [
     {
-      "id": "FAENA-DEMO-01",
-      "nombre": "Faena Andes",
+      "id": "F01",
+      "nombre": "Faena Costanera Norte",
       "tipoPerimetro": "CIRCULO",
-      "centroLat": -33.35,
-      "centroLon": -70.52,
-      "radioM": 300
+      "centroLat": -33.418,
+      "centroLon": -70.605,
+      "radioM": 180
     }
   ],
-  "frentes": [],
+  "frentes": [
+    { "id": "F01-A", "faenaId": "F01", "nombre": "Frente A" }
+  ],
   "beacons": [],
-  "usuarios": [],
+  "usuarios": [
+    {
+      "id": "alisson",
+      "codigo": "OP-0001",
+      "nombre": "Alisson",
+      "rol": "OPERARIO",
+      "faenaId": "F01",
+      "frenteId": "F01-A",
+      "capatazId": "cristopher",
+      "deviceId": "DEV-OPERARIO",
+      "pin": "1357",
+      "active": true
+    }
+  ],
   "version": 1
 }
 ```
+
+### Documentación interactiva
+
+- `GET /docs` → Swagger UI
+- `GET /openapi.json` → especificación OpenAPI 3.0
+
+## Errores
+
+Los errores devuelven un JSON simple:
+
+```json
+{ "error": "La faena no existe" }
+```
+
+Códigos usados: 400 para datos inválidos, 404 para recurso inexistente, 409 para
+duplicados y 500 para fallos internos.
+
+## Consumo desde la app Android
+
+La URL base está en `BuildConfig.API_BASE_URL` y se configura con la propiedad
+Gradle `SMARTVOLT_API_URL` (si no se indica, debug usa
+`http://10.0.2.2:8080/` y release `https://api.smartvolt.invalid/`):
+
+```powershell
+# Emulador con backend local (por defecto en debug)
+gradle :app:assembleCampoDebug
+
+# Teléfono físico en la misma red del PC
+gradle :app:assembleCampoDebug -PSMARTVOLT_API_URL=http://192.168.1.36:8080/
+
+# Release contra Railway
+gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://ms-smartvolt-production-7ba1a950.up.railway.app/
+```
+
+En debug se permite HTTP local mediante `app/src/debug/AndroidManifest.xml`.
+Para la demo, el manifiesto principal también permite HTTP, así que el APK firmado
+puede apuntar a `http://IP_DEL_PC:8080/`. En producción se recomienda volver a
+`usesCleartextTraffic=false`.
+
+### Probar contra el backend local
+
+```powershell
+# Opción 1: Docker (construye backend/Dockerfile)
+docker compose up --build -d
+
+# Opción 2: Node directo (requiere Node 22.5+)
+cd backend
+node src/server.js
+```
+
+En otra terminal, verificar la salud y listar usuarios:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/api/health
+Invoke-RestMethod http://localhost:8080/api/usuarios?siteId=F01
+```
+
+Luego instalar el APK en el emulador:
+
+```powershell
+adb install -r app\build\outputs\apk\campo\debug\app-campo-debug.apk
+```
+
+## Despliegue en Railway
+
+1. Hacer commit y push a la rama conectada al servicio de Railway.
+2. Railway usará `railway.json` → `backend/Dockerfile`.
+3. Esperar el healthcheck en `/api/health`.
+4. Verificar los endpoints nuevos:
+
+```powershell
+Invoke-RestMethod https://ms-smartvolt-production-7ba1a950.up.railway.app/api/usuarios?siteId=F01
+Invoke-RestMethod https://ms-smartvolt-production-7ba1a950.up.railway.app/openapi.json
+```
+
+> Importante: el servicio debe tener un volumen persistente montado en `/data`
+> (variable `DB_PATH=/data/smartvolt.db`). Si no, la base se pierde en cada redeploy.
+
+## Base de datos
+
+SQLite, archivo `smartvolt.db`. En Docker/Railway queda en el volumen `/data`.
+Las tablas son:
+
+- `faenas`
+- `frentes`
+- `beacons`
+- `usuarios` (con `codigo` secuencial y `capataz_id`)
+- `asistencias`
+- `lecturas_ble`
+- `solicitudes_horas_extra`
+
+El backend crea las tablas al arrancar, migra columnas faltantes y rellena el
+`codigo` de los usuarios antiguos. También asegura los usuarios base
+(`ADM-0001`, `CAP-0001`, `OP-0001`) y la faena `F01`.
 
 ## API externa pública (consumida por la app)
 

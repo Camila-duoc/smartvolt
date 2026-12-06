@@ -8,7 +8,7 @@
 // usuarios ADM-/CAP-/SUP-/OP-) para que no queden mezclados con los reales.
 // ---------------------------------------------------------------------------
 
-import { db } from './db.js';
+import { db, siguienteCodigo } from './db.js';
 
 export const USUARIOS_BASE = [
   {
@@ -17,6 +17,7 @@ export const USUARIOS_BASE = [
     rol: 'ADMIN',
     siteId: 'F01',
     frenteId: 'F01-A',
+    capatazId: null,
     deviceId: 'DEV-ADMIN',
     pin: '1234'
   },
@@ -26,6 +27,7 @@ export const USUARIOS_BASE = [
     rol: 'CAPATAZ',
     siteId: 'F01',
     frenteId: 'F01-A',
+    capatazId: null,
     deviceId: 'DEV-CAPATAZ',
     pin: '2468'
   },
@@ -35,6 +37,7 @@ export const USUARIOS_BASE = [
     rol: 'OPERARIO',
     siteId: 'F01',
     frenteId: 'F01-A',
+    capatazId: 'cristopher',
     deviceId: 'DEV-OPERARIO',
     pin: '1357'
   }
@@ -78,12 +81,14 @@ export function sembrarUsuarios() {
 
   const insertarUsuario = db.prepare(`
     INSERT OR IGNORE INTO usuarios
-      (id, nombre, rol, site_id, frente_id, device_id, pin, active, created_at_millis)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+      (id, codigo, nombre, rol, site_id, frente_id, capataz_id, device_id, pin, active, created_at_millis)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
   `);
   const ahora = Date.now();
   for (const u of USUARIOS_BASE) {
-    insertarUsuario.run(u.id, u.nombre, u.rol, u.siteId, u.frenteId, u.deviceId, u.pin, ahora);
+    insertarUsuario.run(
+      u.id, siguienteCodigo(u.rol), u.nombre, u.rol, u.siteId, u.frenteId, u.capatazId, u.deviceId, u.pin, ahora
+    );
   }
 
   return db.prepare('SELECT COUNT(*) AS total FROM usuarios').get().total;

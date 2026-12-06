@@ -1,8 +1,8 @@
 services:
   api:
     build:
-      context: ./backend-java
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: ms-smartvolt
     ports:
       - "8080:8080"

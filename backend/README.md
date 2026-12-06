@@ -1,8 +1,8 @@
 # SmartVolt API (microservicio propio)
 
 Backend REST en **Node.js 24 + SQLite**, sin frameworks ni dependencias externas.
-Implementa el contrato que consume la app Android: faenas, asistencias y
-solicitudes de horas extra.
+Implementa el contrato que consume la app Android: faenas, usuarios (con ID
+secuencial y cuadrilla), asistencias y solicitudes de horas extra.
 
 Contrato HTTP completo: [`../docs/api-rest.md`](../docs/api-rest.md).
 
@@ -22,13 +22,15 @@ backend/
     http.js          JSON, CORS, lectura del body y ErrorHttp.
     db.js            Conexión SQLite, esquema, faena por defecto y mappers.
     validacion.js    Reglas de entrada por recurso (400 si algo falta).
-    seed.js          Datos demo de noviembre 2026.
+    seed.js          Faena, frentes y usuarios base (idempotente).
     rutas/
       salud.js       GET /api/health
       faenas.js      GET/PUT /api/faenas/{siteId}
       asistencias.js GET/POST /api/asistencias
       solicitudes.js GET/POST/PATCH /api/solicitudes
-      demo.js        POST /api/demo/seed
+      usuarios.js    GET/POST/PATCH /api/usuarios (código secuencial y cuadrilla)
+      sincronizacion.js POST /api/v1/marcas/lote y GET .../configuracion
+    openapi.js         Especificación OpenAPI y Swagger UI.
   Dockerfile         Imagen de producción (Node 24 Alpine, usuario no root).
 ```
 
@@ -45,13 +47,8 @@ node src/server.js
 ```
 
 La API queda en `http://localhost:8080` y la base en `backend/data/smartvolt.db`.
-
-Con datos demo desde el arranque:
-
-```powershell
-$env:SEED_DEMO = 'true'
-node src/server.js
-```
+Al arrancar crea las tablas, la faena `F01` y los usuarios base (`ADM-0001`,
+`CAP-0001`, `OP-0001`) sin duplicarlos.
 
 ## Variables de entorno
 
@@ -59,7 +56,6 @@ node src/server.js
 |-------------|--------------------------|------------------------------------------------------------|
 | `PORT`      | `8080`                   | Puerto HTTP (Render/Railway lo inyectan).                  |
 | `DB_PATH`   | `./data/smartvolt.db`    | Archivo SQLite. En la nube: `/data/smartvolt.db`.          |
-| `SEED_DEMO` | `false`                  | `true` carga 7 asistencias y 3 solicitudes al arrancar.    |
 
 ## Endpoints
 
@@ -73,7 +69,10 @@ node src/server.js
 | GET    | `/api/solicitudes?siteId=&workerId=` | Solicitudes, más recientes primero.   |
 | POST   | `/api/solicitudes`                | Crea una solicitud (409 si ya existe).   |
 | PATCH  | `/api/solicitudes/{approvalId}`   | Aprueba/rechaza/cancela con nota.        |
-| POST   | `/api/demo/seed`                  | Reinicia con datos demo.                 |
+| GET    | `/api/usuarios?siteId=&capatazId=` | Usuarios; `capatazId` filtra la cuadrilla. |
+| POST   | `/api/usuarios`                   | Crea usuario; el servidor asigna `codigo`. |
+| GET    | `/api/usuarios/{id}`              | Usuario por correo/usuario.               |
+| PATCH  | `/api/usuarios/{id}`              | Edita o asigna `capatazId` (cuadrilla).   |
 
 Errores: siempre `{"error":"..."}` con 400, 404, 409 o 500.
 
@@ -81,10 +80,19 @@ Errores: siempre `{"error":"..."}` con 400, 404, 409 o 500.
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/api/health
-Invoke-RestMethod -Method Post http://localhost:8080/api/demo/seed
+Invoke-RestMethod http://localhost:8080/api/usuarios?siteId=F01
 Invoke-RestMethod http://localhost:8080/api/asistencias
 Invoke-RestMethod http://localhost:8080/api/solicitudes
-Invoke-RestMethod http://localhost:8080/api/faenas/FAENA-DEMO-01
+Invoke-RestMethod http://localhost:8080/api/faenas/F01
+```
+
+Asignar el operario `alisson` al capataz `cristopher`:
+
+```powershell
+Invoke-RestMethod -Method Patch `
+  -Uri http://localhost:8080/api/usuarios/alisson `
+  -ContentType 'application/json' `
+  -Body '{"capatazId":"cristopher"}'
 ```
 
 ## Docker

@@ -2,23 +2,68 @@
 // usuarios.js
 // Gestión de usuarios (administrador, capataces y operarios).
 //
-//   GET  /api/usuarios?siteId=
-//   POST /api/v1/usuarios
+//   GET   /api/usuarios?siteId=&capatazId=
+//   POST  /api/usuarios
+//   PATCH /api/usuarios/{id}
+//   POST  /api/v1/usuarios            (alias para Retrofit)
+//   PATCH /api/v1/usuarios/{id}       (alias para Retrofit)
 //
-// El administrador de la app crea capataces y operarios desde su panel; esas
-// altas llegan por POST y quedan disponibles para el resto de los equipos.
+// El administrador crea capataces y operarios desde su panel; esas altas llegan
+// por POST y quedan disponibles para el resto de los equipos.
+//
+// `id`      -> correo/usuario para iniciar sesión (lo escribe el admin).
+// `codigo`  -> ID secuencial generado por el servidor (OP-0001, CAP-0001...).
+// `capatazId` -> id del capataz al que se asigna un operario (cuadrilla).
 // ---------------------------------------------------------------------------
 
-import { db, filaAUsuario } from '../db.js';
+import { db, filaAUsuario, siguienteCodigo } from '../db.js';
 import { ErrorHttp } from '../http.js';
 
 const ROLES_VALIDOS = new Set(['ADMIN', 'CAPATAZ', 'SUPERVISOR', 'OPERARIO']);
 
-export function listarUsuarios({ siteId } = {}) {
-  const filas = siteId
-    ? db.prepare('SELECT * FROM usuarios WHERE site_id = ? ORDER BY rol, nombre').all(siteId)
-    : db.prepare('SELECT * FROM usuarios ORDER BY site_id, rol, nombre').all();
+/** Lista usuarios, opcionalmente filtrados por faena y/o capataz. */
+export function listarUsuarios({ siteId, capatazId } = {}) {
+  const condiciones = [];
+  const valores = [];
+
+  if (siteId) {
+    condiciones.push('site_id = ?');
+    valores.push(siteId);
+  }
+  if (capatazId) {
+    condiciones.push('capataz_id = ?');
+    valores.push(capatazId);
+  }
+
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+  const filas = db
+    .prepare(`SELECT * FROM usuarios ${where} ORDER BY site_id, rol, nombre, codigo`)
+    .all(...valores);
   return { estado: 200, cuerpo: filas.map(filaAUsuario) };
+}
+
+/** Devuelve un usuario por su id (correo/usuario) o 404. */
+export function obtenerUsuario(id) {
+  const fila = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(id);
+  if (!fila) throw new ErrorHttp(404, `No existe el usuario ${id}`);
+  return { estado: 200, cuerpo: filaAUsuario(fila) };
+}
+
+/**
+ * Valida que `capatazId` corresponda a un capataz de la misma faena.
+ * Devuelve null cuando no se asigna capataz.
+ */
+function validarCapataz(capatazId, faenaId) {
+  if (capatazId === undefined || capatazId === null || capatazId === '') return null;
+
+  const idCapataz = String(capatazId).trim();
+  const capataz = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(idCapataz);
+  if (!capataz) throw new ErrorHttp(400, 'El capataz indicado no existe');
+  if (capataz.rol !== 'CAPATAZ') throw new ErrorHttp(400, 'El usuario indicado no es capataz');
+  if (faenaId && capataz.site_id !== faenaId) {
+    throw new ErrorHttp(400, 'El capataz pertenece a otra faena');
+  }
+  return capataz.id;
 }
 
 export function crearUsuario(datos = {}) {
@@ -39,11 +84,62 @@ export function crearUsuario(datos = {}) {
   const existente = db.prepare('SELECT id FROM usuarios WHERE id = ?').get(id);
   if (existente) throw new ErrorHttp(409, 'Ya existe un usuario con ese correo o nombre');
 
+  // El ID secuencial lo genera SIEMPRE el servidor; el cliente no lo elige.
+  const codigo = siguienteCodigo(rol);
+  const capatazId = validarCapataz(datos.capatazId, faenaId);
+
   db.prepare(`
     INSERT INTO usuarios
-      (id, nombre, rol, site_id, frente_id, device_id, pin, active, created_at_millis)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
-  `).run(id, nombre, rol, faenaId, frenteId, deviceId, pin, Date.now());
+      (id, codigo, nombre, rol, site_id, frente_id, capataz_id, device_id, pin, active, created_at_millis)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+  `).run(id, codigo, nombre, rol, faenaId, frenteId, capatazId, deviceId, pin, Date.now());
 
-  return { estado: 201, cuerpo: { id, nombre, rol, faenaId, frenteId, deviceId, pin } };
+  const fila = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(id);
+  return { estado: 201, cuerpo: filaAUsuario(fila) };
+}
+
+/**
+ * Actualiza datos editables de un usuario. Se usa, entre otras cosas, para que
+ * el administrador asigne un operario a un capataz:
+ *
+ *   PATCH /api/usuarios/alisson   { "capatazId": "cristopher" }
+ *   PATCH /api/usuarios/alisson   { "capatazId": null }
+ */
+export function actualizarUsuario(id, datos = {}) {
+  const actual = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(id);
+  if (!actual) throw new ErrorHttp(404, `No existe el usuario ${id}`);
+
+  const tiene = (campo) => Object.prototype.hasOwnProperty.call(datos, campo);
+
+  const nombre = tiene('nombre') ? String(datos.nombre ?? '').trim() : actual.nombre;
+  if (!nombre) throw new ErrorHttp(400, 'El nombre no puede quedar vacío');
+
+  const pin = tiene('pin') ? String(datos.pin ?? '').trim() : actual.pin;
+  if (!/^\d{4}$/.test(pin)) throw new ErrorHttp(400, 'La clave debe tener 4 dígitos');
+
+  const frenteId = tiene('frenteId')
+    ? (datos.frenteId ? String(datos.frenteId).trim() : null)
+    : actual.frente_id;
+
+  // Sólo un operario puede pertenecer a la cuadrilla de un capataz.
+  let capatazId = actual.capataz_id;
+  if (tiene('capatazId')) {
+    capatazId = validarCapataz(datos.capatazId, actual.site_id);
+    if (capatazId !== null && actual.rol !== 'OPERARIO') {
+      throw new ErrorHttp(400, 'Sólo los operarios se asignan a un capataz');
+    }
+  }
+
+  const active = tiene('active')
+    ? (datos.active === false || datos.active === 0 || datos.active === '0' || datos.active === 'false' ? 0 : 1)
+    : actual.active;
+
+  db.prepare(`
+    UPDATE usuarios
+       SET nombre = ?, frente_id = ?, capataz_id = ?, pin = ?, active = ?
+     WHERE id = ?
+  `).run(nombre, frenteId, capatazId, pin, active, id);
+
+  const fila = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(id);
+  return { estado: 200, cuerpo: filaAUsuario(fila) };
 }

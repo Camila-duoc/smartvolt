@@ -103,10 +103,11 @@ class RecuperarViewModel @Inject constructor(
 
         // 3. ¿Existe el usuario? Se consulta la base local de usuarios.
         viewModelScope.launch {
-            val usuario = repo.usuario(actual.codigo.trim().uppercase())
+            // Igual que el login: el correo/usuario se guarda en minúsculas.
+            val usuario = repo.usuario(actual.codigo.trim().lowercase())
             if (usuario == null) {
                 _ui.value = _ui.value.copy(
-                    errorGeneral = "No existe un usuario con ese código",
+                    errorGeneral = "No existe un usuario con ese correo o usuario",
                     exito = false,
                 )
                 return@launch

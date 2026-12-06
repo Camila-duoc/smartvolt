@@ -9,3 +9,6 @@ build/
 /backend-java/data/
 /backend-java/build/
 /.gradle/
+
+# Base SQLite local del backend Node
+/backend/data/

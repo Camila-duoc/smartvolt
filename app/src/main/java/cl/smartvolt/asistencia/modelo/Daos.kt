@@ -14,9 +14,14 @@ interface ConfigDao {
     @Upsert suspend fun upsertFrentes(l: List<FrenteEntity>)
     @Upsert suspend fun upsertBeacons(l: List<BeaconEntity>)
     @Query("SELECT * FROM usuarios WHERE id = :id") suspend fun usuario(id: String): UsuarioEntity?
+    @Query("SELECT * FROM usuarios") suspend fun todosUsuarios(): List<UsuarioEntity>
     @Query("SELECT * FROM faenas WHERE id = :id") suspend fun faena(id: String): FaenaEntity?
     @Query("SELECT * FROM beacons WHERE faenaId = :faenaId") suspend fun beacons(faenaId: String): List<BeaconEntity>
     @Query("SELECT * FROM usuarios WHERE faenaId = :faenaId") suspend fun usuariosDeFaena(faenaId: String): List<UsuarioEntity>
+    @Query("SELECT * FROM usuarios WHERE faenaId = :faenaId AND rol = 'OPERARIO' AND capatazId = :capatazId")
+    suspend fun operariosDeCapataz(faenaId: String, capatazId: String): List<UsuarioEntity>
+    @Query("UPDATE usuarios SET capatazId = :capatazId WHERE id = :id")
+    suspend fun asignarCapataz(id: String, capatazId: String?)
     @Query("SELECT COUNT(*) FROM faenas") suspend fun contarFaenas(): Int
 
     /** Ubicación elegida por administración; hay como máximo una fila. */

@@ -210,7 +210,7 @@ fun ForemanScreen(vm: ForemanViewModel = hiltViewModel()) {
             if (cuadrilla.isEmpty()) {
                 item {
                     Text(
-                        text = "Aún no hay operarios asignados a esta faena. El administrador puede crearlos desde su panel.",
+                        text = "Aún no tienes operarios asignados. El administrador puede asignarlos a tu cuadrilla desde su panel.",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -252,7 +252,7 @@ fun ForemanScreen(vm: ForemanViewModel = hiltViewModel()) {
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = u.id,
+                                text = "${u.codigo ?: "—"} · ${u.id}",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

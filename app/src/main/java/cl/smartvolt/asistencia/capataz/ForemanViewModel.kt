@@ -37,8 +37,9 @@ class ForemanViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val faena = session.usuario.value?.faenaId ?: return@launch
+            // Sólo los operarios que el administrador asignó a ESTE capataz.
             _cuadrilla.value = repo.usuariosDeFaena(faena)
-                .filter { it.rol == Rol.OPERARIO }
+                .filter { it.rol == Rol.OPERARIO && it.capatazId == supervisorId }
                 .sortedBy { it.nombre.ifBlank { it.id } }
         }
     }

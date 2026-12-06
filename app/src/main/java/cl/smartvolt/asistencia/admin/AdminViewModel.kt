@@ -122,6 +122,10 @@ class AdminViewModel @Inject constructor(
     private val _usuarios = MutableStateFlow<List<UsuarioEntity>>(emptyList())
     val usuarios: StateFlow<List<UsuarioEntity>> = _usuarios
 
+    /** Capataces de la faena, para asignarles operarios. */
+    private val _capataces = MutableStateFlow<List<UsuarioEntity>>(emptyList())
+    val capataces: StateFlow<List<UsuarioEntity>> = _capataces
+
     /** Mensaje de éxito o error de la gestión de usuarios. */
     private val _mensajeUsuarios = MutableStateFlow<String?>(null)
     val mensajeUsuarios: StateFlow<String?> = _mensajeUsuarios
@@ -129,7 +133,20 @@ class AdminViewModel @Inject constructor(
     /** Lista los usuarios de la faena del administrador conectado. */
     fun cargarUsuarios() = viewModelScope.launch {
         val faena = session.usuario.value?.faenaId ?: return@launch
-        _usuarios.value = repo.usuariosDeFaena(faena).sortedBy { it.nombre.ifBlank { it.id } }
+        val todos = repo.usuariosDeFaena(faena).sortedBy { it.nombre.ifBlank { it.id } }
+        _usuarios.value = todos
+        _capataces.value = todos.filter { it.rol == Rol.CAPATAZ }
+    }
+
+    /** Asigna (o quita) el capataz de un operario para formar la cuadrilla. */
+    fun asignarCapataz(operarioId: String, capatazId: String?) = viewModelScope.launch {
+        val ok = repo.asignarCapataz(operarioId, capatazId)
+        _mensajeUsuarios.value = when {
+            !ok -> "No se pudo asignar el operario"
+            capatazId == null -> "Operario desasignado de la cuadrilla"
+            else -> "Operario asignado al capataz"
+        }
+        cargarUsuarios()
     }
 
     /**

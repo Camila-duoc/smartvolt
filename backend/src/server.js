@@ -17,8 +17,11 @@
 //   PATCH  /api/solicitudes/:approvalId
 //   POST   /api/v1/marcas/lote                       (sincronización de la app)
 //   GET    /api/v1/sincronizacion/configuracion      (sincronización de la app)
-//   GET    /api/usuarios?siteId=
+//   GET    /api/usuarios?siteId=&capatazId=
+//   POST   /api/usuarios
+//   PATCH  /api/usuarios/:id                         (asignar capataz, editar)
 //   POST   /api/v1/usuarios
+//   PATCH  /api/v1/usuarios/:id
 //   GET    /docs                                     (Swagger UI)
 //   GET    /openapi.json                             (especificación OpenAPI)
 // ---------------------------------------------------------------------------
@@ -31,7 +34,7 @@ import { obtenerSalud } from './rutas/salud.js';
 import { obtenerFaena, guardarFaena } from './rutas/faenas.js';
 import { listarAsistencias, crearAsistencia } from './rutas/asistencias.js';
 import { listarSolicitudes, crearSolicitud, decidirSolicitud } from './rutas/solicitudes.js';
-import { listarUsuarios, crearUsuario } from './rutas/usuarios.js';
+import { listarUsuarios, crearUsuario, actualizarUsuario, obtenerUsuario } from './rutas/usuarios.js';
 import { enviarLote, obtenerConfiguracion } from './rutas/sincronizacion.js';
 
 const PUERTO = Number(process.env.PORT || 8080);
@@ -110,13 +113,26 @@ async function despachar(req) {
   // --- Usuarios ----------------------------------------------------------
   if (partes[1] === 'usuarios' && partes.length === 2) {
     if (metodo === 'GET') {
-      return listarUsuarios({ siteId: url.searchParams.get('siteId') });
+      return listarUsuarios({
+        siteId: url.searchParams.get('siteId'),
+        capatazId: url.searchParams.get('capatazId')
+      });
     }
     if (metodo === 'POST') return crearUsuario(await leerJson(req));
   }
 
+  if (partes[1] === 'usuarios' && partes.length === 3) {
+    const usuarioId = decodeURIComponent(partes[2]);
+    if (metodo === 'GET') return obtenerUsuario(usuarioId);
+    if (metodo === 'PATCH') return actualizarUsuario(usuarioId, await leerJson(req));
+  }
+
   if (metodo === 'POST' && partes[1] === 'v1' && partes[2] === 'usuarios' && partes.length === 3) {
     return crearUsuario(await leerJson(req));
+  }
+
+  if (metodo === 'PATCH' && partes[1] === 'v1' && partes[2] === 'usuarios' && partes.length === 4) {
+    return actualizarUsuario(decodeURIComponent(partes[3]), await leerJson(req));
   }
 
   throw new ErrorHttp(404, `Ruta no encontrada: ${metodo} ${url.pathname}`);

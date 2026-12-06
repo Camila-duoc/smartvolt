@@ -41,6 +41,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -582,6 +584,7 @@ fun AdminScreen(
 @Composable
 private fun UsuariosAdminTab(vm: AdminViewModel) {
     val usuarios by vm.usuarios.collectAsState()
+    val capataces by vm.capataces.collectAsState()
     val mensaje by vm.mensajeUsuarios.collectAsState()
     var id by rememberSaveable { mutableStateOf("") }
     var nombre by rememberSaveable { mutableStateOf("") }
@@ -623,7 +626,7 @@ private fun UsuariosAdminTab(vm: AdminViewModel) {
                     OutlinedTextField(
                         value = id,
                         onValueChange = { id = it },
-                        label = { Text("Correo o nombre de usuario") },
+                        label = { Text("Correo (para iniciar sesión)") },
                         placeholder = { Text("ej. juan.perez@gmail.com") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -686,40 +689,95 @@ private fun UsuariosAdminTab(vm: AdminViewModel) {
         }
 
         items(usuarios, key = { it.id }) { u ->
+            val capatazActual = capataces.firstOrNull { it.id == u.capatazId }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = u.nombre.ifBlank { u.id },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            text = u.id,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(8.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = u.rol.name,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = u.nombre.ifBlank { u.id },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "ID ${u.codigo ?: "—"}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = u.id,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = u.rol.name,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    // Sólo los operarios se asignan a un capataz (cuadrilla).
+                    if (u.rol == Rol.OPERARIO) {
+                        var menuAbierto by remember { mutableStateOf(false) }
+                        Box {
+                            OutlinedButton(
+                                onClick = { menuAbierto = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = if (capatazActual != null) {
+                                        "Capataz: ${capatazActual.nombre.ifBlank { capatazActual.id }}"
+                                    } else {
+                                        "Sin capataz asignado"
+                                    },
+                                    fontSize = 13.sp
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = menuAbierto,
+                                onDismissRequest = { menuAbierto = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Sin asignar") },
+                                    onClick = {
+                                        menuAbierto = false
+                                        vm.asignarCapataz(u.id, null)
+                                    }
+                                )
+                                capataces.forEach { c ->
+                                    DropdownMenuItem(
+                                        text = { Text(c.nombre.ifBlank { c.id }) },
+                                        onClick = {
+                                            menuAbierto = false
+                                            vm.asignarCapataz(u.id, c.id)
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
