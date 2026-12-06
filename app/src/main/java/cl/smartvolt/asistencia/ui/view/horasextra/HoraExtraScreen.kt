@@ -56,6 +56,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -96,6 +97,17 @@ fun HoraExtraScreen(
     var mostrarDatePicker by rememberSaveable { mutableStateOf(false) }
     var tocadoHoras by rememberSaveable { mutableStateOf(false) }
     var tocadoMotivo by rememberSaveable { mutableStateOf(false) }
+
+    // Tras un envío exitoso se limpia el formulario: así no se puede reenviar
+    // por accidente la misma solicitud con un segundo toque.
+    LaunchedEffect(ui.exito) {
+        if (ui.exito) {
+            horas = ""
+            motivo = ""
+            tocadoHoras = false
+            tocadoMotivo = false
+        }
+    }
 
     val fechaTxt = remember(fechaSeleccionada) {
         SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(fechaSeleccionada))
