@@ -210,6 +210,7 @@ El microservicio no tiene dependencias externas: solo requiere Node.js.
 cd backend
 node src/server.js
 # API en http://localhost:8080
+# Swagger UI en http://localhost:8080/docs
 ```
 
 Con Docker:
@@ -247,6 +248,20 @@ cuentas reales y la faena `F01` si aún no existen.
 
 El contrato detallado está en [`docs/api-rest.md`](docs/api-rest.md) y la guía de
 despliegue en [`backend/DESPLIEGUE.md`](backend/DESPLIEGUE.md).
+
+### Documentación interactiva (Swagger)
+
+Con el backend encendido, abre:
+
+| Recurso | URL |
+|---|---|
+| Swagger UI | `http://localhost:8080/docs` |
+| Especificación OpenAPI | `http://localhost:8080/openapi.json` |
+
+Desde Swagger puedes presionar **Try it out**, completar el cuerpo JSON y probar
+los endpoints sin Postman. La interfaz carga Swagger UI desde un CDN, así que
+necesita conexión a Internet; la API y el archivo `openapi.json` funcionan igual
+sin Internet. En producción reemplaza `localhost:8080` por la URL del servicio.
 
 ## Datos: Room y SQLite del servidor
 

@@ -19,10 +19,13 @@
 //   GET    /api/v1/sincronizacion/configuracion      (sincronización de la app)
 //   GET    /api/usuarios?siteId=
 //   POST   /api/v1/usuarios
+//   GET    /docs                                     (Swagger UI)
+//   GET    /openapi.json                             (especificación OpenAPI)
 // ---------------------------------------------------------------------------
 
 import http from 'node:http';
-import { aplicarCors, enviarJson, enviarSinContenido, leerJson, ErrorHttp } from './http.js';
+import { aplicarCors, enviarJson, enviarHtml, enviarSinContenido, leerJson, ErrorHttp } from './http.js';
+import { especificacionOpenAPI, htmlSwagger } from './openapi.js';
 import { limpiarDatosDemo, sembrarUsuarios } from './seed.js';
 import { obtenerSalud } from './rutas/salud.js';
 import { obtenerFaena, guardarFaena } from './rutas/faenas.js';
@@ -41,6 +44,14 @@ async function despachar(req) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const partes = url.pathname.split('/').filter(Boolean); // ['api','faenas','X']
   const metodo = req.method;
+
+  // --- Documentación -----------------------------------------------------
+  if (metodo === 'GET' && (url.pathname === '/docs' || url.pathname === '/docs/')) {
+    return { estado: 200, cuerpo: htmlSwagger(), tipo: 'html' };
+  }
+  if (metodo === 'GET' && url.pathname === '/openapi.json') {
+    return { estado: 200, cuerpo: especificacionOpenAPI };
+  }
 
   // --- Salud -------------------------------------------------------------
   if (metodo === 'GET' && partes.length === 2 && partes[1] === 'health') {
@@ -118,8 +129,12 @@ const servidor = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return enviarSinContenido(res);
 
   try {
-    const { estado, cuerpo } = await despachar(req);
-    enviarJson(res, estado, cuerpo);
+    const { estado, cuerpo, tipo } = await despachar(req);
+    if (tipo === 'html') {
+      enviarHtml(res, estado, cuerpo);
+    } else {
+      enviarJson(res, estado, cuerpo);
+    }
   } catch (error) {
     if (error instanceof ErrorHttp) {
       enviarJson(res, error.estado, { error: error.message });
@@ -135,6 +150,8 @@ const servidor = http.createServer(async (req, res) => {
 
 servidor.listen(PUERTO, () => {
   console.log(`SmartVolt API escuchando en http://localhost:${PUERTO}`);
+  console.log(`Documentación Swagger: http://localhost:${PUERTO}/docs`);
+  console.log(`Especificación OpenAPI: http://localhost:${PUERTO}/openapi.json`);
 
   // Datos base reales: limpia la antigua demo y asegura usuarios iniciales.
   limpiarDatosDemo();

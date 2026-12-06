@@ -26,6 +26,17 @@ export function enviarJson(res, estado, datos) {
   res.end(cuerpo);
 }
 
+/** Envía una página HTML (Swagger UI) y cierra la respuesta. */
+export function enviarHtml(res, estado, html) {
+  const cuerpo = String(html);
+  res.writeHead(estado, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': Buffer.byteLength(cuerpo),
+    'Cache-Control': 'no-store'
+  });
+  res.end(cuerpo);
+}
+
 /** Responde 204 sin cuerpo (usado por el preflight OPTIONS de CORS). */
 export function enviarSinContenido(res) {
   res.writeHead(204);
