@@ -47,7 +47,15 @@ class LoginViewModel @Inject constructor(
     private val _ui = MutableStateFlow(LoginUi())
     val ui: StateFlow<LoginUi> = _ui
 
-    init { viewModelScope.launch { repo.cargarSemillaSiVacio() } }
+    init {
+        viewModelScope.launch {
+            // Primero aseguramos los datos locales (la app debe abrir sin red).
+            repo.cargarSemillaSiVacio()
+            // Después intentamos traer la configuración real del microservicio.
+            // Si el backend está apagado o no hay red, seguimos con Room/seed.
+            runCatching { repo.sincronizarConfiguracion() }
+        }
+    }
 
     /** Valida los campos con la lógica del dominio y publica los errores por campo. */
     fun validar(id: String, pin: String) {
