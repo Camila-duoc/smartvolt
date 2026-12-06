@@ -782,7 +782,8 @@ export function htmlSwagger() {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SmartVolt Asistencia API - Swagger UI</title>
-  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"
+        onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css';" />
   <style>
     html { box-sizing: border-box; overflow-y: scroll; }
     *, *::before, *::after { box-sizing: inherit; }
@@ -794,6 +795,13 @@ export function htmlSwagger() {
 <body>
   <div id="swagger-ui"></div>
   <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    // Si unpkg está bloqueado (por adblock, DNS o red corporativa), se carga
+    // la misma versión desde jsDelivr antes de inicializar Swagger UI.
+    if (!window.SwaggerUIBundle) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"><\/script>');
+    }
+  </script>
   <script>
     window.ui = SwaggerUIBundle({
       url: '/openapi.json',

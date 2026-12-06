@@ -49,10 +49,16 @@ async function despachar(req) {
   const metodo = req.method;
 
   // --- Documentación -----------------------------------------------------
-  if (metodo === 'GET' && (url.pathname === '/docs' || url.pathname === '/docs/')) {
+  // Se aceptan con y sin el prefijo /api porque mucha gente escribe
+  // /api/docs (la base de datos sí vive bajo /api, pero Swagger no).
+  const esDocs =
+    url.pathname === '/docs' || url.pathname === '/docs/' ||
+    url.pathname === '/api/docs' || url.pathname === '/api/docs/';
+  if (metodo === 'GET' && esDocs) {
     return { estado: 200, cuerpo: htmlSwagger(), tipo: 'html' };
   }
-  if (metodo === 'GET' && url.pathname === '/openapi.json') {
+  const esOpenapi = url.pathname === '/openapi.json' || url.pathname === '/api/openapi.json';
+  if (metodo === 'GET' && esOpenapi) {
     return { estado: 200, cuerpo: especificacionOpenAPI };
   }
 
