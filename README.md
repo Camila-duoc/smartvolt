@@ -1,141 +1,294 @@
-# Smart-Volt Asistencia
+# Smart-Volt Asistencia 📱
 
-Aplicación Android para registrar la entrada y salida de trabajadores en una
-faena, comprobando que cada marca ocurrió realmente en el lugar y momento
-correctos. Incluye un microservicio propio en Node.js que centraliza los datos
-cuando el teléfono tiene conexión.
+**Smart-Volt** es una aplicación para que los trabajadores de una obra (una
+*faena*) marquen su **entrada y salida** desde el teléfono. La app revisa que la
+marca se haya hecho en el lugar correcto y guarda todo para que después se pueda
+consultar.
 
-Proyecto académico desarrollado en Kotlin con Jetpack Compose, Material 3,
-Room y un backend REST sin dependencias externas.
+La app funciona **sin internet**: guarda los datos en el teléfono y, cuando hay
+red, los envía a un servidor. El servidor es opcional para marcar asistencia.
 
-## Integrantes
+> **¿Es tu primera vez?** No necesitas saber programar para abrir y probar la
+> app. Sigue la sección **“Empezar desde cero”**. Si solo quieres ver la API,
+> abre el enlace de Swagger que está más abajo.
 
-- **Camila Cerda**
-- **Christopher Campos**
+## Ruta rápida
 
-## El problema que resuelve
+| Quiero… | Ve a… |
+|---|---|
+| Probar la app en mi computador | [Empezar desde cero](#empezar-desde-cero) |
+| Ver la API y probar endpoints | [Swagger en línea](#el-servidor-backend) |
+| Entender qué hace cada rol | [Roles](#quién-puede-hacer-qué) |
+| Resolver un problema | [Problemas comunes](#problemas-comunes) |
 
-En una obra no basta con que un trabajador presione "entrada": hay que poder
-demostrar que estuvo ahí. Smart-Volt combina GPS, Bluetooth, reglas de negocio y
-una cadena de hashes para que cada marca sea verificable y difícil de falsificar.
+## ¿Qué hace la app?
 
-La app funciona **sin conexión**: guarda todo en el teléfono (Room) y sincroniza
-con el servidor cuando hay red. El servidor nunca es obligatorio para marcar.
+- 🔐 **Inicia sesión** con correo o nombre de usuario y un PIN de 4 dígitos.
+- 📍 **Marca entrada/salida** usando la ubicación GPS del teléfono.
+- 📡 **Revisa balizas Bluetooth** cercanas para confirmar que estás en la faena.
+- 🛡️ **Detecta marcas sospechosas** (GPS falso, fuera del perímetro, etc.).
+- 🔗 **Protege los registros** con una cadena de hashes: si alguien altera una
+  marca, la app lo detecta.
+- 📊 **Muestra paneles** para el capataz y la administración.
+- 📶 **Sincroniza** los datos con el servidor cuando hay internet.
 
-## Credenciales iniciales
+## Quién puede hacer qué
 
-| Rol | Correo / usuario | Clave |
+| Rol | Puede hacer | Pantalla principal |
+|---|---|---|
+| **Operario** | Marcar entrada/salida, ver su historial y calendario, pedir horas extra | Marcaje |
+| **Capataz** | Ver su cuadrilla, revisar marcas y aprobar/rechazar horas extra | Panel de capataz |
+| **Supervisor** | Revisar marcas y ver el consolidado de las faenas | Panel de capataz |
+| **Administración** | Ver métricas, alertas, exportar reportes y crear usuarios | Panel de administración |
+
+## Lo que necesitas instalar
+
+No necesitas instalar todo. Depende de lo que quieras hacer:
+
+| Herramienta | Para qué sirve | ¿Es obligatoria? |
+|---|---|---|
+| **Android Studio** | Permite abrir, editar y ejecutar la app Android. Incluye Java y las herramientas de Android. | ✅ Sí, para abrir la app |
+| **Android SDK 35** | Son las piezas de Android que usa la app. Android Studio te ofrece instalarlas. | ✅ Sí (Android Studio las instala) |
+| **Un emulador o un teléfono Android** | Es donde se ejecuta la app. | ✅ Sí |
+| **Git** | Sirve para descargar el proyecto desde GitHub. Si no lo tienes, puedes bajar un ZIP. | ⚪ Opcional |
+| **Node.js 22.5 o superior** | Sirve para ejecutar el servidor en tu computador. | ⚪ Solo si quieres el servidor local |
+| **Docker Desktop** | Es otra forma de ejecutar el servidor, sin instalar Node. | ⚪ Opcional |
+| **Internet** | Para descargar el proyecto, los mapas, el clima y Swagger. | ⚪ A veces |
+
+> **Si solo quieres probar la app:** instala **Android Studio**, crea un
+> emulador y listo. No necesitas Node.js ni Docker.
+
+### ¿Qué es cada cosa? (en simple)
+
+- **Android Studio:** el programa donde se abre el proyecto de la app.
+- **Emulador:** un teléfono Android falso que funciona dentro del computador.
+- **SDK:** las herramientas y librerías que Android necesita para compilar.
+- **Gradle:** el “motor” que arma la app. Android Studio lo usa solo; no tienes
+  que instalarlo aparte.
+- **Node.js:** un programa que permite ejecutar el servidor hecho en JavaScript.
+- **Docker:** una caja que ejecuta el servidor ya preparado, sin instalar Node.
+- **API:** la “puerta” por donde la app y el servidor conversan.
+- **Swagger:** una página web para ver y probar esa API sin escribir código.
+
+## Empezar desde cero
+
+### Paso 1: descargar el proyecto
+
+**Opción A (con Git):**
+
+```bash
+git clone https://github.com/Camila-duoc/smartvolt.git
+cd smartvolt
+```
+
+**Opción B (sin Git):** entra a
+<https://github.com/Camila-duoc/smartvolt>, pulsa **Code → Download ZIP** y
+descomprime el archivo.
+
+### Paso 2: abrir el proyecto en Android Studio
+
+1. Abre **Android Studio**.
+2. Pulsa **Open** (Abrir).
+3. Busca la carpeta `smartvolt` y selecciónala.
+4. Espera a que termine de cargar. La primera vez puede tardar varios minutos.
+   Si aparece un aviso para instalar el **SDK 35**, acepta.
+
+### Paso 3: crear un teléfono virtual (emulador)
+
+Si no tienes un teléfono Android conectado:
+
+1. En Android Studio, abre **Device Manager** (Administrador de dispositivos).
+2. Pulsa **Create Virtual Device**.
+3. Elige un modelo, por ejemplo **Pixel 7**.
+4. Elige una imagen con **API 35** y pulsa **Finish**.
+5. Pulsa el botón ▶️ para encender el emulador.
+
+### Paso 4: elegir cómo probar la app
+
+En Android Studio, abre **Build → Select Build Variant** y elige:
+
+| Variante | Cuándo usarla |
+|---|---|
+| **demoDebug** | Para probar sin servidor y sin hardware. Los sensores y la red son simulados. **Recomendada para la primera vez.** |
+| **campoDebug** | Para usar sensores reales y el servidor local en tu computador. |
+| **campoRelease** | Para generar el APK final que se instala en un teléfono real. |
+
+### Paso 5: ejecutar
+
+1. Pulsa el botón verde **Run ▶️**.
+2. Espera a que la app se instale en el emulador o teléfono.
+3. Cuando la app pida permisos de **ubicación**, **Bluetooth** y
+   **notificaciones**, acéptalos.
+
+¡Listo! Ya puedes iniciar sesión.
+
+## Entrar a la app
+
+Usa una de estas cuentas de prueba:
+
+| Rol | Correo o usuario | PIN |
 |---|---|---|
 | Administración | `camila_cerda@gmail.com` | `1234` |
 | Capataz | `cristopher` | `2468` |
 | Operario | `alisson` | `1357` |
 
-- El **administrador** crea capataces y operarios desde la pestaña **Usuarios**
-  de su panel.
-- El **capataz** ve a los operarios de su faena en la sección **Mi cuadrilla**.
-- No existe registro público de cuentas: las cuentas las crea la administración.
-- Estas mismas tres cuentas se siembran en Room (`assets/seed.json`) y en el
-  microservicio (`backend/data/smartvolt.db`).
+> **Importante:** el **código** `ADM-0001`, `CAP-0001`, `OP-0001`, etc. se
+> guarda en la base de datos, pero **no se usa para entrar**. Para iniciar
+> sesión se usa el **correo o nombre de usuario** y el PIN.
 
-## Cómo funciona, en cuatro pasos
+El operario `alisson` viene asignado a la cuadrilla del capataz `cristopher`.
 
-1. **Inicio de sesión.** El usuario ingresa su correo o nombre de usuario y un
-   PIN de 4 dígitos. La app lo redirige a la pantalla correspondiente a su rol.
-2. **Marcaje.** El operario pulsa **Marcar entrada** o **Marcar salida**. La app
-   toma la ubicación GPS y escucha balizas Bluetooth cercanas.
-3. **Validación.** Un motor de reglas decide si la marca es **VÁLIDA**,
-   **SOSPECHOSA** o **RECHAZADA**, y explica el motivo de cada decisión.
-4. **Guardado y sincronización.** La marca se guarda en Room con un hash
-   encadenado. Cuando hay conexión, WorkManager la envía al backend.
+> Estas claves son de demostración. En un uso real deben cambiarse.
 
-## Roles y pantallas
+## Cómo se usa (por rol)
 
-| Rol | Puede hacer | Pantalla principal |
+### Administración
+
+1. Entra con `camila_cerda@gmail.com` / `1234`.
+2. Abre la pestaña **Usuarios**.
+3. Escribe el correo del nuevo trabajador, su nombre y un PIN de 4 dígitos.
+4. Elige si es **Operario** o **Capataz** y pulsa **Crear usuario**.
+5. El sistema le asigna un código automático (`OP-0002`, `CAP-0002`, etc.).
+6. Para armar la cuadrilla, en la tarjeta de un operario pulsa el botón del
+   capataz y elige a quién pertenece.
+
+### Capataz
+
+1. Entra con `cristopher` / `2468`.
+2. En **Mi cuadrilla** verás solo los operarios que la administración te asignó.
+3. Revisa las marcas del día y visa las que sean sospechosas.
+4. Aprueba o rechaza las solicitudes de horas extra.
+
+### Operario
+
+1. Entra con `alisson` / `1357`.
+2. Pulsa **Marcar entrada** al llegar y **Marcar salida** al irte.
+3. Revisa tu historial y calendario.
+4. Si necesitas, solicita horas extra con fecha, cantidad y motivo.
+
+## El servidor (backend)
+
+El servidor guarda una copia central de los datos y permite que varios teléfonos
+compartan la misma información. **No es necesario para marcar asistencia.**
+
+### Opción A: usar el servidor que ya está en línea
+
+Ya hay una versión desplegada en Railway:
+
+```text
+https://ms-smartvolt-production-7ba1a950.up.railway.app
+```
+
+Puedes abrir:
+
+| Recurso | Enlace |
+|---|---|
+| Estado del servicio | `https://ms-smartvolt-production-7ba1a950.up.railway.app/api/health` |
+| Usuarios | `https://ms-smartvolt-production-7ba1a950.up.railway.app/api/usuarios?siteId=F01` |
+| Swagger (probar la API) | `https://ms-smartvolt-production-7ba1a950.up.railway.app/docs` |
+| Especificación JSON | `https://ms-smartvolt-production-7ba1a950.up.railway.app/openapi.json` |
+
+> **Swagger vive en `/docs`**, no en `/api/docs`. También aceptamos
+> `/api/docs` por comodidad.
+
+> Las rutas de datos empiezan con `/api/`, por ejemplo `/api/usuarios`. La
+> documentación (`/docs`) y el archivo OpenAPI (`/openapi.json`) van en la raíz.
+
+Para que una app compilada use este servidor, hay que indicarle la URL al
+compilar (ver [Compilar un APK](#compilar-un-apk-para-un-teléfono-real)).
+
+### Opción B: ejecutar el servidor en tu computador
+
+**Con Node.js:**
+
+```powershell
+cd smartvolt\backend
+node src/server.js
+```
+
+**Con Docker** (desde la carpeta principal del proyecto):
+
+```powershell
+docker compose up --build -d
+```
+
+En ambos casos el servidor queda en:
+
+```text
+http://localhost:8080
+```
+
+Y Swagger en:
+
+```text
+http://localhost:8080/docs
+```
+
+Para detener Docker:
+
+```powershell
+docker compose down
+```
+
+### ¿Qué es Swagger y cómo se usa?
+
+Swagger es una página web que muestra todos los “endpoints” (las acciones que
+permite el servidor). Sirve para probar sin instalar Postman:
+
+1. Abre `/docs`.
+2. Elige una acción, por ejemplo **GET /api/usuarios**.
+3. Pulsa **Try it out**.
+4. Completa los campos si es necesario.
+5. Pulsa **Execute** y mira la respuesta.
+
+## ¿Dónde queda la información?
+
+Hay dos copias de los datos:
+
+| Lugar | Qué guarda | Cuándo se usa |
 |---|---|---|
-| **Operario** | Marcar entrada/salida, ver su historial y calendario, solicitar horas extra | Marcaje |
-| **Capataz** | Ver la presencia de su faena, visar marcas sospechosas, aprobar o rechazar horas extra, consultar su cuadrilla | Panel de capataz |
-| **Supervisor** | Visar marcas y consultar el consolidado de todas las faenas | Panel de capataz |
-| **Administración** | Ver métricas globales, alertas, integridad de registros, exportar reportes y gestionar usuarios | Panel de administración |
+| **Teléfono (Room)** | Todo lo que la app necesita para funcionar sin internet | Siempre |
+| **Servidor (SQLite)** | Copia central de usuarios, marcas y solicitudes | Cuando hay internet |
 
-## Funcionalidades
+Si no hay red, la app sigue funcionando y guarda los datos en el teléfono.
+Cuando vuelve la conexión, los envía al servidor.
 
-### Autenticación y usuarios
+## Problemas comunes
 
-- Login con **correo o nombre de usuario** y PIN de 4 dígitos.
-- Validación por campo con mensajes claros.
-- Pantalla **Recuperar clave** para definir un PIN nuevo.
-- El administrador crea capataces y operarios desde la pestaña **Usuarios**.
-- El capataz ve los operarios de su faena, aunque todavía no tengan marcas.
-- La sesión se mantiene en memoria mediante `SessionState`.
+| Problema | Causa probable | Solución |
+|---|---|---|
+| “No se puede acceder a este sitio” en `localhost:8080` | El servidor no está encendido | Ejecuta `node src/server.js` o `docker compose up -d` |
+| Swagger da 404 | El servidor no tiene la versión nueva | Usa `/docs`; si sigue fallando, actualiza/redespliega el servidor |
+| Swagger se ve en blanco | El navegador no pudo cargar Swagger desde internet | Revisa tu conexión, desactiva bloqueadores o prueba otro navegador |
+| La app no conecta con el servidor local | El emulador usa `10.0.2.2`, no `localhost` | Con el backend local, deja la URL por defecto de `debug` |
+| La app no conecta desde un teléfono real | El teléfono y el PC no están en la misma red | Usa la IP del PC, por ejemplo `http://192.168.1.36:8080/` |
+| El GPS o Bluetooth no funcionan en el emulador | El emulador no tiene hardware real | Usa la variante **demoDebug** o un teléfono real |
+| Error de “SDK not found” | Falta el SDK de Android | Android Studio → **SDK Manager** → instala **Android SDK 35** |
+| El ID de usuario se repetía | Era un problema de la versión anterior | Ahora el servidor genera `OP-0002`, `OP-0003`, etc. |
+| Las rutas nuevas dan 404 en Railway | El servidor no se ha redesplegado | Haz push de los cambios y espera el redeploy |
 
-### Marcaje de asistencia
+## Para quien quiera saber más (técnico)
 
-- Botones grandes de entrada y salida, pensados para uso en terreno.
-- Permisos de ubicación, Bluetooth y notificaciones solicitados al usarlos.
-- Ubicación con Fused Location Provider y respaldo con `LocationManager`.
-- Escaneo de balizas BLE/iBeacon y lectura de intensidad de señal (RSSI).
-- Resultado animado con el estado y el detalle de cada regla evaluada.
-- Indicador de marcas pendientes de sincronización.
+Esta sección ya es para personas con experiencia en programación.
 
-### Reglas antifraude
-
-- Detección de ubicación simulada (*mock location*).
-- Geocerca: la ubicación debe estar dentro del perímetro de la faena.
-- Presencia de una baliza Bluetooth autorizada y con señal suficiente.
-- Secuencia correcta: no se puede salir sin haber entrado, ni entrar dos veces.
-- Detección de modo desarrollador activo.
-- Coherencia del reloj del dispositivo.
-- Cada regla puede aprobar, advertir o rechazar la marca.
-
-### Integridad de los registros
-
-Cada marca se firma con SHA-256 y incluye el hash de la marca anterior del mismo
-usuario. Si alguien altera una marca, o elimina un eslabón de la cadena, la
-verificación lo detecta y el panel de administración lo muestra como alerta.
-
-### Horas extra
-
-- El operario solicita horas con fecha, cantidad y justificación.
-- Se valida que las horas sean mayores a 0 y no superen el tope por solicitud.
-- Se exige un motivo con un largo mínimo para que la solicitud sea trazable.
-- **No se puede enviar dos veces la misma solicitud**: se bloquea una segunda
-  solicitud pendiente para el mismo día y con las mismas horas, y el formulario
-  se limpia después de un envío exitoso.
-- El capataz o supervisor aprueba o rechaza cada solicitud.
-
-### Historial, calendario y mapa
-
-- Historial de marcas por usuario.
-- Calendario con el resumen de asistencia.
-- Mapa de la faena y ubicación compartida de la cuadrilla.
-- Exportación de marcas a CSV para respaldo o revisión externa.
-
-### Paneles de supervisión
-
-- **Capataz:** presencia del día, marcas por visar, solicitudes de horas extra y
-  listado de su cuadrilla.
-- **Administración:** resumen global, alertas, desglose por faena y gestión de
-  usuarios.
-- **Administración:** exportación de reportes y verificación de integridad.
-
-## Stack tecnológico
+### Tecnologías
 
 - **Lenguaje:** Kotlin
 - **Interfaz:** Jetpack Compose + Material 3
-- **Arquitectura:** MVVM con separación por capas
+- **Arquitectura:** MVVM
 - **Inyección de dependencias:** Hilt
-- **Base local:** Room
+- **Base local:** Room (versión 6)
 - **Sincronización:** WorkManager
 - **Red:** Retrofit + Kotlinx Serialization
-- **Mapas:** Mapbox Maps SDK + maps-compose
+- **Mapas:** Mapbox
 - **Ubicación:** Google Play Services Location + `LocationManager`
 - **Bluetooth:** BLE / iBeacon
 - **Pruebas:** JUnit 4 + kotlinx-coroutines-test
-- **Backend:** Node.js 24 + `node:http` + `node:sqlite`, sin dependencias
-- **SDK Android:** `compileSdk 35`, `minSdk 26`, `targetSdk 35`
+- **Backend:** Node.js 24 + `node:http` + `node:sqlite`
+- **Android:** `compileSdk 35`, `minSdk 26`, `targetSdk 35`
 - **Java:** 17
 
-## Estructura del proyecto
+### Estructura del proyecto
 
 ```text
 smartvolt/
@@ -152,84 +305,20 @@ smartvolt/
 │           ├── sync/           # WorkManager
 │           ├── ui/             # Pantallas Compose, tema y navegación
 │           └── viewmodel/      # ViewModels y AppDatabase
-├── backend/                    # Microservicio Node.js + SQLite
+├── backend/                    # Servidor Node.js + SQLite
 │   ├── src/
 │   │   ├── db.js               # Esquema y conversión de filas
 │   │   ├── seed.js             # Usuarios y faena iniciales
 │   │   ├── server.js           # Rutas HTTP
-│   │   └── rutas/              # Endpoints de sincronización y usuarios
-│   └── data/smartvolt.db       # Base SQLite del servidor
-├── docs/api-rest.md            # Contrato de la API
+│   │   └── rutas/              # Endpoints de la API
+│   ├── data/smartvolt.db       # Base SQLite local del servidor
+│   └── DESPLIEGUE.md           # Guía de despliegue
+├── docs/api-rest.md            # Contrato detallado de la API
 ├── keystore/                   # Firma académica del APK
 └── README.md
 ```
 
-## Requisitos
-
-- Android Studio con JDK 17.
-- Android SDK 35.
-- Emulador o teléfono con Android 8.0 (API 26) o superior.
-- Para el backend: Node.js 24 o superior.
-- Conexión a internet solo para los mosaicos del mapa y el clima.
-
-## Ejecutar la app
-
-### Android Studio (recomendado)
-
-1. Clonar el repositorio:
-
-   ```bash
-   git clone https://github.com/Camila-duoc/smartvolt.git
-   cd smartvolt
-   ```
-
-2. Abrir la carpeta en Android Studio y esperar la sincronización de Gradle.
-
-3. Elegir la variante en **Build > Select Build Variant**:
-   - `demoDebug`: sensores y API simulados; no necesita backend ni hardware.
-   - `campoDebug`: sensores reales y backend propio.
-4. Ejecutar con **Run** en un emulador o dispositivo.
-5. Conceder los permisos de ubicación, Bluetooth y notificaciones.
-
-### Línea de comandos
-
-El repositorio no incluye `gradlew`, así que se usa un Gradle 8.9 instalado
-localmente con JDK 17:
-
-```bash
-gradle :app:assembleDemoDebug
-gradle :app:installDemoDebug
-gradle :app:assembleCampoDebug
-```
-
-## Ejecutar el backend
-
-El microservicio no tiene dependencias externas: solo requiere Node.js.
-
-```powershell
-cd backend
-node src/server.js
-# API en http://localhost:8080
-# Swagger UI en http://localhost:8080/docs
-```
-
-Con Docker:
-
-```powershell
-docker compose up --build -d
-```
-
-Variables opcionales:
-
-| Variable | Valor por defecto | Uso |
-|---|---|---|
-| `PORT` | `8080` | Puerto HTTP |
-| `DB_PATH` | `./data/smartvolt.db` | Ruta del archivo SQLite |
-
-Al arrancar, el backend limpia datos de demostración antiguos y siembra las tres
-cuentas reales y la faena `F01` si aún no existen.
-
-## API del microservicio
+### API del servidor
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -241,45 +330,31 @@ cuentas reales y la faena `F01` si aún no existen.
 | GET | `/api/solicitudes?siteId=&workerId=` | Solicitudes de horas extra |
 | POST | `/api/solicitudes` | Crear solicitud |
 | PATCH | `/api/solicitudes/{approvalId}` | Aprobar o rechazar |
-| GET | `/api/usuarios?siteId=` | Usuarios de una faena |
-| POST | `/api/v1/usuarios` | Crear capataz u operario |
+| GET | `/api/usuarios?siteId=&capatazId=` | Usuarios; `capatazId` filtra la cuadrilla |
+| POST | `/api/usuarios` | Crear usuario (el servidor asigna `codigo`) |
+| GET | `/api/usuarios/{id}` | Usuario por correo/usuario |
+| PATCH | `/api/usuarios/{id}` | Editar o asignar `capatazId` |
+| POST | `/api/v1/usuarios` | Alias de creación que usa la app |
+| PATCH | `/api/v1/usuarios/{id}` | Alias de asignación que usa la app |
 | POST | `/api/v1/marcas/lote` | Sincronización de marcas offline |
 | GET | `/api/v1/sincronizacion/configuracion` | Faenas, frentes, beacons y usuarios |
 
-El contrato detallado está en [`docs/api-rest.md`](docs/api-rest.md) y la guía de
-despliegue en [`backend/DESPLIEGUE.md`](backend/DESPLIEGUE.md).
+Documentación completa: [`docs/api-rest.md`](docs/api-rest.md).  
+Despliegue: [`backend/DESPLIEGUE.md`](backend/DESPLIEGUE.md).
 
-### Documentación interactiva (Swagger)
+### Base de datos
 
-Con el backend encendido, abre:
+Hay dos bases:
 
-| Recurso | URL |
-|---|---|
-| Swagger UI | `http://localhost:8080/docs` |
-| Especificación OpenAPI | `http://localhost:8080/openapi.json` |
+- **Room (teléfono):** fuente de verdad offline.
+- **SQLite (servidor):** respaldo central.
 
-Desde Swagger puedes presionar **Try it out**, completar el cuerpo JSON y probar
-los endpoints sin Postman. La interfaz carga Swagger UI desde un CDN, así que
-necesita conexión a Internet; la API y el archivo `openapi.json` funcionan igual
-sin Internet. En producción reemplaza `localhost:8080` por la URL del servicio.
-
-## Datos: Room y SQLite del servidor
-
-Hay **dos bases de datos**, con roles distintos:
-
-- **Room (teléfono):** fuente de verdad mientras no hay red. Guarda usuarios,
-  faenas, frentes, beacons, marcas, lecturas Bluetooth, visaciones, horas extra,
-  eventos antifraude y ubicación compartida.
-- **SQLite (servidor):** respaldo central. Recibe las marcas sincronizadas y la
-  configuración que la app descarga al iniciar sesión.
-
-Al iniciar sesión con red, la app pide la configuración al servidor y actualiza
-Room. Al crear un usuario, primero lo guarda en Room y luego intenta replicarlo
-al backend; si no hay red, queda local.
+Room está en la **versión 6**. La migración `5 → 6` agrega `codigo` y
+`capatazId` a los usuarios. La migración `4 → 5` agregó `nombre` y `pin`.
 
 | Room (Android) | Servidor (SQLite) | Contenido |
 |---|---|---|
-| `usuarios` | `usuarios` | Cuentas, rol, faena, PIN |
+| `usuarios` | `usuarios` | Cuentas, rol, faena, PIN, código y capataz |
 | `faenas` | `faenas` | Faena y perímetro |
 | `frentes` | `frentes` | Frentes de trabajo |
 | `beacons` | `beacons` | Balizas autorizadas |
@@ -290,59 +365,47 @@ al backend; si no hay red, queda local.
 | `visaciones` | — | Visaciones solo locales |
 | `ubicacion_compartida` | — | Ubicación solo local |
 
-Room está en la versión 5. La migración `4 → 5` agrega `nombre` y `pin` a los
-usuarios y elimina las cuentas de demostración antiguas.
+### Compilar un APK para un teléfono real
 
-## Pruebas
+La forma más simple es desde Android Studio: **Build → Generate Signed Bundle /
+APK → APK** y seguir el asistente. Si prefieres la terminal y tienes **Gradle 8.9**
+instalado, usa:
 
-La suite quedó acotada a **12 pruebas unitarias JVM**, concentradas en las
-reglas más importantes:
+```powershell
+# APK de prueba (sensores simulados)
+gradle :app:assembleDemoDebug
 
-| Archivo | Qué comprueba |
-|---|---|
-| `ValidarLoginUseCaseTest` | Correo, usuario y PIN válidos; errores de formato |
-| `LoginViewModelTest` | Login correcto y rechazo de PIN incorrecto |
-| `RegistrarMarcaUseCaseTest` | Marca válida, geocerca y entrada duplicada |
-| `HashMarcaTest` | Hash determinista y detección de una marca alterada |
-| `RuleEngineTest` | Marca válida y rechazo de GPS simulado |
+# APK real con el servidor local
+gradle :app:assembleCampoDebug
 
-Ejecutar:
+# APK real apuntando al servidor de Railway
+gradle :app:assembleCampoRelease -PSMARTVOLT_API_URL=https://ms-smartvolt-production-7ba1a950.up.railway.app/
+```
+
+El APK queda en:
+
+```text
+app/build/outputs/apk/campo/release/app-campo-release.apk
+```
+
+> El repositorio no incluye `gradlew`. Si no tienes Gradle instalado, usa
+> **Build → Generate Signed Bundle / APK** dentro de Android Studio o instala
+> Gradle 8.9 con JDK 17.
+
+### Pruebas
 
 ```bash
 gradle :app:testDemoDebugUnitTest
 ```
 
-Generar el informe de cobertura:
+Cobertura:
 
 ```bash
 gradle :app:jacocoDemoDebugReport
 # app/build/reports/jacoco/jacocoDemoDebugReport/html/index.html
 ```
 
-> La tarea `jacocoDemoDebugVerify` exige un 80 % de cobertura. Con la suite
-> reducida a 12 pruebas ese umbral puede no alcanzarse; el informe sigue
-> disponible para revisar qué partes del código están cubiertas.
-
-## Firmar el APK de entrega
-
-El proyecto incluye un keystore académico en `keystore/smartvolt-release.jks`,
-con sus credenciales en `keystore/keystore.properties`. `app/build.gradle.kts`
-lee ese archivo y crea la configuración de firma **entrega**.
-
-```powershell
-gradle :app:assembleCampoRelease
-# app/build/outputs/apk/campo/release/app-campo-release.apk
-```
-
-Verificar la firma:
-
-```powershell
-& "$env:JAVA_HOME\bin\apksigner.bat" verify --print-certs `
-  app\build\outputs\apk\campo\release\app-campo-release.apk
-```
-
-Si `keystore/keystore.properties` no existe, el APK release se genera sin firmar
-en lugar de romper el build.
+Los tests cubren login, registro de marcas, geocerca, hash y reglas antifraude.
 
 ## Limitaciones conocidas
 
@@ -350,10 +413,13 @@ en lugar de romper el build.
 - La recuperación de clave es local e inmediata, como en una demo académica.
 - Las balizas Bluetooth requieren hardware real; el emulador no las detecta.
 - El supervisor comparte el panel del capataz, con alcance de solo lectura.
-- No hay registro público: las cuentas las administra la persona con rol ADMIN.
-- La cobertura del 80 % corresponde a la suite completa anterior; la suite
-  actual prioriza claridad y casos críticos por sobre el porcentaje global.
+- No hay registro público: las cuentas las administra el rol ADMIN.
 
-## Repositorio
+## Créditos
 
-<https://github.com/Camila-duoc/smartvolt>
+Proyecto académico desarrollado por:
+
+- **Camila Cerda**
+- **Christopher Campos**
+
+Repositorio: <https://github.com/Camila-duoc/smartvolt>
