@@ -420,6 +420,7 @@ Los tests cubren login, registro de marcas, geocerca, hash y reglas antifraude.
 Proyecto académico desarrollado por:
 
 - **Camila Cerda**
-- **Christopher Campos**
+- **Cristopher Campos**
+- **Alison Barrera**
 
 Repositorio: <https://github.com/Camila-duoc/smartvolt>
